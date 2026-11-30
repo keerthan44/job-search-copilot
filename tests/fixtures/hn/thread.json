@@ -1,0 +1,89 @@
+{
+ "id": 50338728,
+ "created_at": "2026-11-02T16:01:37.000Z",
+ "created_at_i": 1793635297,
+ "title": "Ask HN: Who is hiring? (November 2026)",
+ "type": "story",
+ "children": [
+  {
+   "id": 50338732,
+   "created_at": "2026-11-02T16:01:43.000Z",
+   "created_at_i": 1793635303,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "Simple Analytics | DevOps Engineer | REMOTE (worldwide, any timezone) | Full-time, 32h, 24h possible | €5,000&#x2F;month (full-time) | <a href=\"https:&#x2F;&#x2F;www.simpleanalytics.com&#x2F;jobs&#x2F;devops\" rel=\"nofollow\">https:&#x2F;&#x2F;www.simpleanalytics.com&#x2F;jobs&#x2F;devops</a><p>Hi HN, I&#x27;m Adriaan. Simple Analytics exists thanks to HN: it started with my Show HN in 2018 [1]. Today we&#x27;re a self-funded, profitable team of four building privacy-first analytics.<p>Privacy is why we run our own bare-metal servers instead of the cloud. We&#x27;re preparing for a LOT more traffic, and you&#x27;ll own the infrastructure and its reliability. We have good documentation. First project: leading the infra side of our Elasticsearch to ClickHouse migration, with Alex, our developer.<p>Stack: Ansible, OpenTofu, Docker Compose, Grafana, GitHub Actions, TypeScript. Clear async communication matters more than knowing every tool.<p>You can apply from your terminal:<p><pre><code>  curl https:&#x2F;&#x2F;www.simpleanalytics.com&#x2F;jobs&#x2F;devops.md\n</code></pre>\n[1] <a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=18024277\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=18024277</a>",
+   "type": "comment",
+   "children": []
+  },
+  {
+   "id": 50338809,
+   "created_at": "2026-11-02T16:05:23.000Z",
+   "created_at_i": 1793635523,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "UPDATE (Nov 13): We&#x27;re no longer taking applications for these roles. Thanks to everyone who applied.<p>Bridge AI Consulting | AI Consultant, Junior AI Consultant | REMOTE (US) | Full-time | $60K–$100K base + upside for new business, equity possible | Visa sponsorship possible<p>We&#x27;re a small, bootstrapped, profitable AI consulting firm. We embed with small and mid-size businesses (wealth management, real estate, construction, higher ed, nonprofits), learn how the work actually gets done, build what makes sense (mostly Claude: skills, agents, connectors, MCP) and train every person until they don&#x27;t need us. We went from 1 client in February to about 20.<p>You&#x27;d own client relationships end to end: discovery, the build, the training. Strong builders who can also explain things to a 60-year-old business owner do very well here.<p>Apply (written answers + a short video, about an hour): <a href=\"https:&#x2F;&#x2F;www.bridgeaiconsulting.com&#x2F;careers?src=hn\" rel=\"nofollow\">https:&#x2F;&#x2F;www.bridgeaiconsulting.com&#x2F;careers?src=hn</a>",
+   "type": "comment",
+   "children": []
+  },
+  {
+   "id": 50338907,
+   "created_at": "2026-11-02T16:09:48.000Z",
+   "created_at_i": 1793635788,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "PostHog | Full-Time | Technical CSMs, SRE, Product Manager, AI Research Engineer | REMOTE (all remote) | Hiring GMT-8 to GMT+2 | PostHog makes your product self-driving.<p>* we have a public handbook (posthog.com&#x2F;handbook) if you want to learn how we work, pay and more in complete detail.<p>* we are growing through more autonomy and transparency not through process.<p>* we have a ton of scale and a bunch of super interesting technical problems to solve<p>* we&#x27;re building 20 more products over the next couple of years, so you could end up building one of those<p>* public compensation calculator! see immediately what you&#x27;d get paid<p>* we&#x27;re hiring: ai research engineer, technical customer success managers (americas &amp; emea), finance manager, site reliability engineer, and more.\n<a href=\"https:&#x2F;&#x2F;posthog.com&#x2F;careers\" rel=\"nofollow\">https:&#x2F;&#x2F;posthog.com&#x2F;careers</a>",
+   "type": "comment",
+   "children": []
+  },
+  {
+   "id": 50339454,
+   "created_at": "2026-11-02T16:37:52.000Z",
+   "created_at_i": 1793637472,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "Backed by Sequoia Capital, Peregrine is the operational AI platform powering decision making and operations SF &#x2F; NYC &#x2F; DC | In-office 4 days | $175,000 - $300,000<p>Staff SWE, Platform (SF) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;h4368vl55us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;h4368vl55us</a><p>Staff SWE, Product Security (SF&#x2F;NYC) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;b2kbmt3j5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;b2kbmt3j5us</a><p>Staff &amp; Sr SWE (SF, NYC, DC)  <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;6jhp864a5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;6jhp864a5us</a> &#x2F;&#x2F; <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;gwf63pot5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;gwf63pot5us</a><p>Senior SWE, Foundations (SF&#x2F;NYC) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;mn995net5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;mn995net5us</a><p>Sr SWE, Data Infrastructure (SF&#x2F;NYC&#x2F;DC) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;bq138yn05us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;bq138yn05us</a><p>Senior SWE, Federal Platform (DC) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;pma2hbgx5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;pma2hbgx5us</a><p>Sr SWE, Traffic (SF) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;tdpez89u5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;tdpez89u5us</a><p>Staff Product Designer (SF &#x2F;NYC) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;ydegg9tl5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;ydegg9tl5us</a><p>Product Operations Manager (SF) <a href=\"https:&#x2F;&#x2F;grnh.se&#x2F;0lopbszc5us\" rel=\"nofollow\">https:&#x2F;&#x2F;grnh.se&#x2F;0lopbszc5us</a>",
+   "type": "comment",
+   "children": []
+  },
+  {
+   "id": 50340242,
+   "created_at": "2026-11-02T17:24:52.000Z",
+   "created_at_i": 1793640292,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "Rune Labs | Remote (US, CA) | Full Time | Senior or Lead Backend Engineer<p>Rune Labs is a precision neurology startup focused on helping people with Parkinson&#x27;s. We built StrivePD, an app to help them manage their disease. It&#x27;s used by individuals, pharma companies running trials, and health systems.<p>We&#x27;re looking for a Senior or Lead Backend Developer. We&#x27;re a small team, so will have the opportunity to work on a bit of everything.<p>Apply here: <a href=\"https:&#x2F;&#x2F;forms.gle&#x2F;N57yNv7qgKJrmAVs6\" rel=\"nofollow\">https:&#x2F;&#x2F;forms.gle&#x2F;N57yNv7qgKJrmAVs6</a>",
+   "type": "comment",
+   "children": []
+  },
+  {
+   "id": 50340584,
+   "created_at": "2026-11-02T17:45:40.000Z",
+   "created_at_i": 1793641540,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "Oklo | Remote (US) or Santa Clara or Brooklyn | Full time | <a href=\"https:&#x2F;&#x2F;oklo.com\" rel=\"nofollow\">https:&#x2F;&#x2F;oklo.com</a><p>Join us in pioneering the next generation of nuclear reactors! You&#x27;ll leverage your software skills alongside nuclear engineers to model, simulate, design, and deploy advanced fission power technology. You will work at the forefront of the nuclear industry, developing novel techniques to reach new levels of safety, efficiency, and resiliency. Come be a part of powering the future with advanced fission power plants to provide clean, reliable, affordable energy.<p>We are hiring for:<p>- Software Engineer: <a href=\"https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;oklo&#x2F;jobs&#x2F;4018702004\" rel=\"nofollow\">https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;oklo&#x2F;jobs&#x2F;4018702004</a><p>- Senior Software Engineer: <a href=\"https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;oklo&#x2F;jobs&#x2F;5739483004\" rel=\"nofollow\">https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;oklo&#x2F;jobs&#x2F;5739483004</a><p>See more opportunities here: <a href=\"https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;oklo\" rel=\"nofollow\">https:&#x2F;&#x2F;job-boards.greenhouse.io&#x2F;oklo</a><p>Please mention Hacker News in your cover letter!",
+   "type": "comment",
+   "children": []
+  },
+  {
+   "id": 50341570,
+   "created_at": "2026-11-02T18:45:36.000Z",
+   "created_at_i": 1793645136,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "Zed Industries | North America, South America, Europe REMOTE | <a href=\"https:&#x2F;&#x2F;zed.dev&#x2F;\" rel=\"nofollow\">https:&#x2F;&#x2F;zed.dev&#x2F;</a> Zed is a company for developers, by developers. All 3 of our founders have spent years in the trenches writing software and still do it almost every single day.\nWe&#x27;ve raised $42M to support our ultimate vision, a new way to collaborate on software, where conversations about code remain connected to the code itself, instead of being tied to aging snapshots or scattered across different tools. The first step was creating a high-quality editor to serve as the user interface. Now this new investment lets us expand to tackle the next phase of our plan. We&#x27;re developing a new kind of operation-based version control (<a href=\"https:&#x2F;&#x2F;delta.dev&#x2F;\" rel=\"nofollow\">https:&#x2F;&#x2F;delta.dev&#x2F;</a>) that incrementally tracks the evolution of your code with edit-level granularity, and we&#x27;re integrating it into Zed to make collaboration, both with agents and teammates, a first-class part of the coding experience.<p>What we look for and how we build - <a href=\"https:&#x2F;&#x2F;zed.dev&#x2F;blog&#x2F;hiring\" rel=\"nofollow\">https:&#x2F;&#x2F;zed.dev&#x2F;blog&#x2F;hiring</a><p>Backend Engineer, Cloud - <a href=\"https:&#x2F;&#x2F;zed.dev&#x2F;jobs&#x2F;backend-engineer\" rel=\"nofollow\">https:&#x2F;&#x2F;zed.dev&#x2F;jobs&#x2F;backend-engineer</a><p>Product Designer - <a href=\"https:&#x2F;&#x2F;zed.dev&#x2F;jobs&#x2F;product-designer\" rel=\"nofollow\">https:&#x2F;&#x2F;zed.dev&#x2F;jobs&#x2F;product-designer</a>",
+   "type": "comment",
+   "children": []
+  },
+  {
+   "id": 50348693,
+   "created_at": "2026-11-03T06:17:31.000Z",
+   "created_at_i": 1793686651,
+   "parent_id": 50338728,
+   "story_id": 50338728,
+   "text": "India",
+   "type": "comment",
+   "children": []
+  }
+ ]
+}

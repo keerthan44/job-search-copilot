@@ -1,0 +1,15 @@
+{
+ "uuid": "84d388b6-7656-434c-8862-0312eb6b97ac",
+ "name": "Business Operations Manager",
+ "description": {
+  "company": "<div><body><h2 style='font-family:\"Basel Grotesk\",Arial,sans-serif;line-height:1.6;font-size:15pt;font-weight:600;letter-spacing:0.5px;margin-top:18px;margin-bottom:4px;padding-left:0px;'><b><strong style=\"white-space:pre-wrap;\">About Rippling</strong></b></h2><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:11pt;font-weight:400;line-height:1.6;letter-spacing:0.25px;margin:4px 0px;padding:0px;'><span style=\"font-size:11pt;white-space:pre-wrap;\">Rippling gives businesses one place</p></div>",
+  "role": "<div><body><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:11pt;font-weight:400;line-height:1.6;letter-spacing:0.25px;margin:4px 0px;padding:0px;'><br></p><h2 style='font-family:\"Basel Grotesk\",Arial,sans-serif;line-height:1.6;font-size:29pt;font-weight:600;letter-spacing:0.5px;margin-top:18px;margin-bottom:4px;padding-left:0px;'><span style=\"font-size:15pt;white-space:pre-wrap;\">About the Role</span></h2><p style='font-family:\"Basel Grotesk\",Arial,sans-serif;font-size:11pt;font</p></div>"
+ },
+ "workLocations": [
+  "San Francisco, CA",
+  "New York, NY"
+ ],
+ "companyName": "Rippling",
+ "createdOn": "2026-03-31T17:37:26.093000-07:00",
+ "url": "https://ats.rippling.com/rippling/jobs/84d388b6-7656-434c-8862-0312eb6b97ac"
+}

@@ -1,0 +1,208 @@
+/* Job Tracker popup, tabbed layout. The classic one is popup-classic.css.
+   Contrast checked (WCAG AA) in both themes: text >= 4.5:1, borders, focus and controls >= 3:1.
+   Information is never in color alone: the Runner dot comes with "running"/"stopped" text. */
+:root {
+  --bg: #eef1f5;        /* the page behind the cards */
+  --surface: #ffffff;
+  --ink: #15202b;
+  --muted: #4a5663;     /* 7.6:1 on surface, 6.8:1 on bg */
+  --line: #7d8894;      /* 3.6:1 on surface: input and switch edges */
+  --hairline: #d5dbe2;  /* decoration only: card edges */
+  --accent: #2446c7;    /* 7.6:1 with white */
+  --accent-ink: #ffffff;
+  --accent-soft: #e5ebff;
+  --go: #17683f;        /* Start: 6.9:1 with white */
+  --stop: #9b2a20;      /* Stop: 7.4:1 with white */
+  --ok: #17683f;
+  --err: #b3261e;
+  --focus: #2446c7;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101418;
+    --surface: #1a2027;
+    --ink: #e8edf2;
+    --muted: #a9b4bf;   /* 7.9:1 on surface */
+    --line: #74808c;    /* 3.4:1 on surface */
+    --hairline: #2c343d;
+    --accent: #aabbff;  /* 9.4:1 on surface; dark text on it */
+    --accent-ink: #0f1d4d;
+    --accent-soft: #232c45;
+    --go: #7fd6a4;
+    --stop: #ffb0a6;
+    --ok: #7fd6a4;
+    --err: #ffb4ab;
+    --focus: #aabbff;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  width: 340px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---- header and tabs ---- */
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px 8px;
+}
+h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+.pill {
+  margin: 0; font-size: 12px; color: var(--muted);
+  max-width: 190px; text-align: right;
+}
+
+.tabs {
+  display: flex; gap: 2px; margin: 0 10px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px;
+}
+[role="tab"] {
+  flex: 1; min-height: 34px; padding: 6px 8px;
+  font: inherit; font-weight: 600; font-size: 13px;
+  color: var(--muted); background: transparent;
+  border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+[role="tab"]:hover { color: var(--ink); }
+[role="tab"][aria-selected="true"] { color: var(--accent-ink); background: var(--accent); }
+/* The Runner dot: filled while running, an outline while stopped (shape differs, not only color). */
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 1.5px solid currentColor; background: transparent;
+}
+body[data-runner="on"] .dot { background: var(--go); border-color: var(--go); }
+body[data-runner="on"] [aria-selected="true"] .dot { background: var(--accent-ink); border-color: var(--accent-ink); }
+
+/* Applied today: plain text on --bg (ink 15:1 light, 14:1 dark). */
+.today { margin: 0 14px 8px; font-size: 13px; font-weight: 600; }
+.today[hidden] { display: none; }
+
+/* ---- panels ---- */
+main { padding: 10px; }
+.panel { display: flex; flex-direction: column; gap: 10px; }
+.panel[hidden] { display: none; }
+h2 { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+.card, .run, .group, .more, .schedule, .block {
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px;
+  padding: 12px; margin: 0;
+}
+.block { padding: 10px 12px; }
+.hint, .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+.note a { color: var(--accent); }
+.url { overflow-wrap: anywhere; }
+.banner {
+  margin: 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--accent-soft); border: 1px solid var(--accent); font-weight: 600;
+}
+
+/* ---- fields ---- */
+.field { margin: 0 0 10px; }
+label, legend { display: block; font-weight: 600; margin-bottom: 4px; }
+.req, .opt { font-weight: 400; color: var(--muted); font-size: 12px; }
+input, textarea, select {
+  width: 100%; padding: 8px 10px; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 7px;
+}
+textarea { display: block; resize: vertical; }
+input[type="datetime-local"] { min-height: 38px; }
+input[aria-invalid="true"] { border-color: var(--err); border-width: 2px; }
+.error { color: var(--err); margin: 4px 0 0; font-size: 12px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.group, fieldset.schedule { border: 1px solid var(--hairline); padding: 12px; }
+.group legend { float: left; width: 100%; margin-bottom: 8px; }
+.group legend + * { clear: both; }
+
+.check { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.check label { margin: 0; padding: 2px 0; font-weight: 500; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+/* Switches: a real checkbox, drawn as a track and knob. Off is an outline, on is filled and the
+   knob moves right, so the state reads without color. */
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.switch:first-of-type { margin-top: 0; }
+.switch label { margin: 0; flex: 1; cursor: pointer; }
+.switch input {
+  appearance: none; -webkit-appearance: none; flex: none;
+  width: 40px; height: 24px; margin: 0; padding: 0; border-radius: 12px;
+  border: 2px solid var(--line); background: var(--surface);
+  position: relative; cursor: pointer;
+}
+.switch input::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 14px; height: 14px; border-radius: 50%; background: var(--line);
+  transition: transform 120ms ease;
+}
+.switch input:checked { background: var(--accent); border-color: var(--accent); }
+.switch input:checked::after { transform: translateX(16px); background: var(--accent-ink); }
+@media (forced-colors: active) {
+  .switch input { appearance: auto; width: 18px; height: 18px; }
+  .switch input::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .switch input::after { transition: none; } }
+
+/* ---- buttons ---- */
+button {
+  width: 100%; min-height: 38px; padding: 8px 12px; margin: 0;
+  font: inherit; font-weight: 600; border-radius: 8px; cursor: pointer;
+  /* Transparent rather than none so forced-colors mode still draws a boundary. */
+  border: 1px solid transparent;
+}
+button.primary { color: var(--accent-ink); background: var(--accent); }
+button.secondary { color: var(--accent); background: var(--surface); border-color: var(--line); }
+button.primary + button, .more-body > * + * { margin-top: 8px; }
+button[aria-disabled="true"] { cursor: progress; opacity: 0.85; }
+#runner-btn[data-state="start"] { background: var(--go); color: #fff; }
+#runner-btn[data-state="stop"] { background: var(--stop); color: #fff; }
+@media (prefers-color-scheme: dark) {
+  #runner-btn[data-state="start"], #runner-btn[data-state="stop"] { color: #10161c; }
+}
+.row { display: flex; gap: 8px; margin-top: 12px; }
+.row button { flex: 1; }
+
+.head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.head-row h2 { margin: 0; }
+button.link {
+  width: auto; min-height: 24px; padding: 2px 6px; font-size: 13px;
+  color: var(--accent); background: transparent; text-decoration: underline;
+}
+
+/* ---- runner ---- */
+.run h2 { margin-bottom: 2px; }
+.run-info { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+#schedule-status { margin: 0; color: var(--muted); font-size: 13px; min-height: 1.4em; }
+#schedule-status.err { color: var(--err); }
+
+/* ---- collapsible settings ---- */
+.more { padding: 0; }
+.card .more { border: 0; border-top: 1px solid var(--hairline); border-radius: 0 0 10px 10px; margin: 12px -12px -12px; }
+summary {
+  padding: 10px 12px; font-weight: 600; cursor: pointer; border-radius: 10px;
+  list-style-position: inside;
+}
+.summary-note { font-weight: 400; color: var(--muted); font-size: 12px; }
+.more-body { padding: 0 12px 12px; }
+
+/* ---- live status lines ---- */
+.status { margin: 0; min-height: 1.4em; font-size: 13px; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--err); }
+
+.foot { padding: 0 14px 12px; font-size: 12px; }
+.foot a { color: var(--muted); }
+
+/* Windows High Contrast replaces colors: keep the selected tab and the running dot visible. */
+@media (forced-colors: active) {
+  [role="tab"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  body[data-runner="on"] .dot { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }
+}
+.panel:focus-visible { outline-offset: 4px; border-radius: 10px; }

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Job Application for Backend Engineer at Vapi</title></head>
+<body>
+<main>
+  <h1>Backend Engineer</h1>
+  <div class="job-description">Vapi builds voice AI infrastructure. Remote.</div>
+  <form id="app" action="/submitted" method="post">
+    <label for="first_name">First Name *</label>
+    <input id="first_name" name="first_name" required value="Keerthan">
+    <label for="email">Email *</label>
+    <input id="email" type="email" name="email" required>
+    <div class="field">
+      <label for="resume">Resume/CV</label>
+      <input id="resume" type="file" name="resume">
+    </div>
+    <div class="field">
+      <label for="cover">Cover Letter</label>
+      <input id="cover" type="file" name="cover">
+    </div>
+    <div class="field">
+      <label for="why">Why do you want to work at Vapi?</label>
+      <textarea id="why" name="why"></textarea>
+    </div>
+    <fieldset>
+      <legend>Can you work US Pacific hours?</legend>
+      <label><input type="radio" name="hours" value="y"> Yes</label>
+      <label><input type="radio" name="hours" value="n"> No</label>
+    </fieldset>
+    <div class="field">
+      <span id="src-label">How did you hear about us?</span>
+      <select aria-labelledby="src-label" name="source">
+        <option value="">Select…</option>
+        <option value="li">LinkedIn</option>
+        <option value="hn">Hacker News</option>
+      </select>
+    </div>
+    <div class="field">
+      <label><input type="checkbox" name="privacy"> I agree to the privacy policy</label>
+    </div>
+    <div class="field">
+      <label for="salary">Expected salary (USD)</label>
+      <input id="salary" name="salary">
+    </div>
+    <input type="text" name="honeypot" style="display:none">
+    <button type="submit" id="submit">Submit application</button>
+    <a href="/apply" id="apply-link">Apply</a>
+  </form>
+</main>
+</body>
+</html>

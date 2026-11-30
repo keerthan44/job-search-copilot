@@ -1,0 +1,358 @@
+[
+ {
+  "id": "cd390cdcd5ca",
+  "friendly_id": "cd390cdcd5ca-core-architect-integration-lead-applied-ai",
+  "name": "Core Architect & Integration Lead — Applied AI",
+  "url": "https://zero-hash.breezy.hr/p/cd390cdcd5ca-core-architect-integration-lead-applied-ai",
+  "published_date": "2026-10-15T03:16:51.157Z",
+  "type": {
+   "id": "fullTime",
+   "name": "Full-Time"
+  },
+  "location": {
+   "country": {
+    "name": "United States",
+    "id": "US"
+   },
+   "state": {
+    "id": "NY",
+    "name": "New York"
+   },
+   "city": "New York",
+   "primary": true,
+   "is_remote": true,
+   "remote_details": {
+    "value": "remote-location",
+    "label": "Fully remote, within chosen location(s)"
+   },
+   "name": "New York, NY",
+   "id": "39a4a20a72ce"
+  },
+  "department": "Engineering",
+  "salary": "",
+  "company": {
+   "name": "zerohash",
+   "logo_url": null,
+   "friendly_id": "zero-hash",
+   "isMultipleLocationsEnabled": true
+  },
+  "locations": [
+   {
+    "country": {
+     "name": "United States",
+     "id": "US"
+    },
+    "state": {
+     "id": "NY",
+     "name": "New York"
+    },
+    "city": "New York",
+    "primary": true,
+    "is_remote": true,
+    "remote_details": {
+     "value": "remote-location",
+     "label": "Fully remote, within chosen location(s)"
+    },
+    "name": "New York, NY",
+    "id": "39a4a20a72ce"
+   },
+   {
+    "country": {
+     "name": "United States",
+     "id": "US"
+    },
+    "city": "Chicago",
+    "state": {
+     "id": "IL",
+     "name": "Illinois"
+    },
+    "primary": false,
+    "streetAddress": {
+     "location": "327 N Aberdeen St, Chicago, IL 60607, USA",
+     "components": [
+      {
+       "long_name": "327",
+       "short_name": "327",
+       "types": [
+        "street_number"
+       ]
+      },
+      {
+       "long_name": "North Aberdeen Street",
+       "short_name": "N Aberdeen St",
+       "types": [
+        "route"
+       ]
+      },
+      {
+       "long_name": "Fulton Market",
+       "short_name": "Fulton Market",
+       "types": [
+        "neighborhood",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Chicago",
+       "short_name": "Chicago",
+       "types": [
+        "locality",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Cook County",
+       "short_name": "Cook County",
+       "types": [
+        "administrative_area_level_2",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Illinois",
+       "short_name": "IL",
+       "types": [
+        "administrative_area_level_1",
+        "political"
+       ]
+      },
+      {
+       "long_name": "United States",
+       "short_name": "US",
+       "types": [
+        "country",
+        "political"
+       ]
+      },
+      {
+       "long_name": "60607",
+       "short_name": "60607",
+       "types": [
+        "postal_code"
+       ]
+      },
+      {
+       "long_name": "1202",
+       "short_name": "1202",
+       "types": [
+        "postal_code_suffix"
+       ]
+      }
+     ]
+    },
+    "is_remote": true,
+    "remote_details": {
+     "value": "remote-location",
+     "label": "Fully remote, within chosen location(s)"
+    },
+    "name": "Chicago, IL",
+    "id": "5897d3a13288"
+   },
+   {
+    "country": {
+     "name": "United Kingdom",
+     "id": "GB"
+    },
+    "city": "London",
+    "primary": false,
+    "is_remote": true,
+    "remote_details": {
+     "value": "remote-location",
+     "label": "Fully remote, within chosen location(s)"
+    },
+    "name": "London, GB",
+    "id": "e87956ca0baf"
+   },
+   {
+    "country": {
+     "name": "Netherlands",
+     "id": "NL"
+    },
+    "city": "Amsterdam",
+    "primary": false,
+    "is_remote": true,
+    "remote_details": {
+     "value": "remote-location",
+     "label": "Fully remote, within chosen location(s)"
+    },
+    "name": "Amsterdam, NL",
+    "id": "a0586597c574"
+   }
+  ]
+ },
+ {
+  "id": "0316a5d4e2bd",
+  "friendly_id": "0316a5d4e2bd-engineering-manager-web-automation-open-banking-infrastructure",
+  "name": "Engineering Manager, Web Automation & Open Banking Infrastructure",
+  "url": "https://zero-hash.breezy.hr/p/0316a5d4e2bd-engineering-manager-web-automation-open-banking-infrastructure",
+  "published_date": "2026-10-15T03:17:14.335Z",
+  "type": {
+   "id": "fullTime",
+   "name": "Full-Time"
+  },
+  "location": {
+   "country": {
+    "name": "United States",
+    "id": "US"
+   },
+   "primary": true,
+   "is_remote": false,
+   "name": "United States",
+   "id": "0ec378fe5553"
+  },
+  "department": "Engineering",
+  "salary": "",
+  "company": {
+   "name": "zerohash",
+   "logo_url": null,
+   "friendly_id": "zero-hash",
+   "isMultipleLocationsEnabled": true
+  },
+  "locations": [
+   {
+    "country": {
+     "name": "United States",
+     "id": "US"
+    },
+    "state": {
+     "id": "NY",
+     "name": "New York"
+    },
+    "city": "New York",
+    "primary": false,
+    "is_remote": false,
+    "remote_details": {
+     "value": "remote",
+     "label": "Fully remote, no location restrictions"
+    },
+    "name": "New York, NY",
+    "id": "c314f7751e3d"
+   },
+   {
+    "country": {
+     "name": "United States",
+     "id": "US"
+    },
+    "state": {
+     "id": "IL",
+     "name": "Illinois"
+    },
+    "city": "Chicago",
+    "primary": false,
+    "streetAddress": {
+     "location": "327 N Aberdeen St, Chicago, IL 60607, USA",
+     "components": [
+      {
+       "long_name": "327",
+       "short_name": "327",
+       "types": [
+        "street_number"
+       ]
+      },
+      {
+       "long_name": "North Aberdeen Street",
+       "short_name": "N Aberdeen St",
+       "types": [
+        "route"
+       ]
+      },
+      {
+       "long_name": "Fulton Market",
+       "short_name": "Fulton Market",
+       "types": [
+        "neighborhood",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Chicago",
+       "short_name": "Chicago",
+       "types": [
+        "locality",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Cook County",
+       "short_name": "Cook County",
+       "types": [
+        "administrative_area_level_2",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Illinois",
+       "short_name": "IL",
+       "types": [
+        "administrative_area_level_1",
+        "political"
+       ]
+      },
+      {
+       "long_name": "United States",
+       "short_name": "US",
+       "types": [
+        "country",
+        "political"
+       ]
+      },
+      {
+       "long_name": "60607",
+       "short_name": "60607",
+       "types": [
+        "postal_code"
+       ]
+      },
+      {
+       "long_name": "1202",
+       "short_name": "1202",
+       "types": [
+        "postal_code_suffix"
+       ]
+      }
+     ]
+    },
+    "is_remote": false,
+    "name": "Chicago, IL",
+    "id": "31ef7e1885e1"
+   },
+   {
+    "country": {
+     "name": "United States",
+     "id": "US"
+    },
+    "primary": true,
+    "is_remote": false,
+    "name": "United States",
+    "id": "0ec378fe5553"
+   }
+  ]
+ },
+ {
+  "id": "8755ab0a64a2",
+  "friendly_id": "8755ab0a64a2-founding-engineer",
+  "name": "Founding engineer",
+  "url": "https://researchhub.breezy.hr/p/8755ab0a64a2-founding-engineer",
+  "published_date": "2021-07-30T19:24:28.466Z",
+  "type": {
+   "id": "fullTime",
+   "name": "Full-Time"
+  },
+  "location": {
+   "country": {
+    "id": "worldwide",
+    "name": "Worldwide"
+   },
+   "name": "Worldwide"
+  },
+  "department": null,
+  "salary": "",
+  "company": {
+   "name": "ResearchHub",
+   "logo_url": null,
+   "friendly_id": "researchhub",
+   "isMultipleLocationsEnabled": false
+  },
+  "locations": []
+ }
+]

@@ -1,0 +1,71 @@
+/* Same tokens as the Job Tracker popup. Contrast checked (WCAG AA) in both themes:
+   text >= 4.5:1, borders and focus >= 3:1. */
+:root {
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --muted: #555555;
+  --border: #767676;
+  --accent: #0b57d0;
+  --accent-fg: #ffffff;
+  --ok: #146c2e;
+  --err: #b3261e;
+  --focus: #0b57d0;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1e;
+    --fg: #f0f0f0;
+    --muted: #bbbbbb;
+    --border: #8a8a8a;
+    --accent: #a8c7fa;
+    --accent-fg: #0b1d3a;
+    --ok: #7fd99a;
+    --err: #ffb4ab;
+    --focus: #a8c7fa;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  width: 300px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+main { padding: 16px; }
+h1 { font-size: 16px; margin: 0 0 4px; }
+h2 { font-size: 14px; margin: 0 0 8px; }
+section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+label .hint { font-weight: 400; }
+.field { margin-bottom: 10px; }
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+input, select {
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+button {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-fg);
+  background: var(--accent);
+  /* Transparent rather than none so forced-colors mode still draws a boundary. */
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button.secondary { margin-top: 8px; color: var(--accent); background: var(--bg); border-color: var(--border); }
+button[aria-disabled="true"] { cursor: progress; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.status { margin: 12px 0 0; min-height: 1.4em; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--err); }

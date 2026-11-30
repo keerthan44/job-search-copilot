@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved for later</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&display=swap">
+<link rel="stylesheet" href="/leads/static/leads.css">
+<script src="/leads/static/theme.js"></script>
+<link rel="stylesheet" href="/ats/static/ats.css">
+<link rel="stylesheet" href="/saved/static/saved.css">
+</head>
+<body>
+<a class="skip" href="#saved">Skip to jobs to apply to</a>
+<header class="top">
+  <button type="button" id="theme-toggle" class="theme-toggle">Theme</button>
+  <h1>Saved for later</h1>
+  <p class="muted">Jobs you mean to apply to by hand. Save one from the Job Tracker popup (Save for later) or add a link
+    below. A job moves to Applied by itself when you log an application for the same link, or the same role at the
+    same company. Each morning Slack lists the ones still waiting.
+    <a href="/ats">Jobs from company boards</a> · <a href="/leads">Startup leads</a> · <a href="/outreach">Cold emails</a></p>
+</header>
+<nav aria-label="Saved job lists" class="lists-nav">
+  <ul id="nav"></ul>
+</nav>
+<div class="status-bar">
+  <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+</div>
+<main>
+<section class="add" aria-labelledby="add-heading">
+  <h2 id="add-heading">Add a job</h2>
+  <form id="add-form" novalidate>
+    <div class="add-fields">
+      <div class="field wide">
+        <label for="add-url">Link to the job <span class="req">(required)</span></label>
+        <input id="add-url" name="url" type="url" inputmode="url" autocomplete="url" required
+               aria-describedby="add-url-hint">
+        <p id="add-url-hint" class="hint muted">The posting or the application form, starting with https://</p>
+        <p id="add-url-error" class="error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="add-company">Company <span class="opt">(optional)</span></label>
+        <input id="add-company" name="company" type="text" autocomplete="organization">
+      </div>
+      <div class="field">
+        <label for="add-role">Role <span class="opt">(optional)</span></label>
+        <input id="add-role" name="role" type="text" autocomplete="off">
+      </div>
+    </div>
+    <button type="submit" class="primary">Save for later</button>
+  </form>
+</section>
+<div id="lists"></div>
+</main>
+<script src="/saved/static/saved.js"></script>
+</body>
+</html>

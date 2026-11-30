@@ -1,0 +1,354 @@
+{
+ "hits": {
+  "total": {
+   "value": 7
+  },
+  "hits": [
+   {
+    "_index": "edgar_file",
+    "_id": "0002165474-26-000001:primary_doc.xml",
+    "_score": null,
+    "_source": {
+     "ciks": [
+      "0002165474"
+     ],
+     "period_ending": null,
+     "file_num": [
+      "021-605043"
+     ],
+     "display_names": [
+      "HoneyHive Inc.  (CIK 0002165474)"
+     ],
+     "xsl": "xslFormDX01",
+     "schema_version": "X0708",
+     "sequence": 1,
+     "root_forms": [
+      "D"
+     ],
+     "file_date": "2026-11-17",
+     "biz_states": [
+      "NY"
+     ],
+     "sics": [],
+     "form": "D",
+     "adsh": "0002165474-26-000001",
+     "film_num": [
+      "261565150"
+     ],
+     "biz_locations": [
+      "New York, NY"
+     ],
+     "file_type": "D",
+     "ma_i_individual": null,
+     "file_description": null,
+     "inc_states": [
+      "DE"
+     ],
+     "items": [
+      "06B"
+     ]
+    },
+    "sort": [
+     1794873600000,
+     "0002165474-26-000001:primary_doc.xml"
+    ]
+   },
+   {
+    "_index": "edgar_file",
+    "_id": "0002165237-26-000001:primary_doc.xml",
+    "_score": null,
+    "_source": {
+     "ciks": [
+      "0002165237"
+     ],
+     "period_ending": null,
+     "file_num": [
+      "021-605019"
+     ],
+     "display_names": [
+      "Tractian Inc.  (CIK 0002165237)"
+     ],
+     "xsl": "xslFormDX01",
+     "schema_version": "X0708",
+     "sequence": 1,
+     "root_forms": [
+      "D"
+     ],
+     "file_date": "2026-11-17",
+     "biz_states": [
+      "GA"
+     ],
+     "sics": [],
+     "form": "D",
+     "adsh": "0002165237-26-000001",
+     "film_num": [
+      "261564795"
+     ],
+     "biz_locations": [
+      "Atlanta, GA"
+     ],
+     "file_type": "D",
+     "ma_i_individual": null,
+     "file_description": null,
+     "inc_states": [
+      "DE"
+     ],
+     "items": [
+      "06B"
+     ]
+    },
+    "sort": [
+     1794873600000,
+     "0002165237-26-000001:primary_doc.xml"
+    ]
+   },
+   {
+    "_index": "edgar_file",
+    "_id": "0002165223-26-000001:primary_doc.xml",
+    "_score": null,
+    "_source": {
+     "ciks": [
+      "0002165223"
+     ],
+     "period_ending": null,
+     "file_num": [
+      "021-605086"
+     ],
+     "display_names": [
+      "Recipe Intelligence, Inc.  (CIK 0002165223)"
+     ],
+     "xsl": "xslFormDX01",
+     "schema_version": "X0708",
+     "sequence": 1,
+     "root_forms": [
+      "D"
+     ],
+     "file_date": "2026-11-17",
+     "biz_states": [
+      "CA"
+     ],
+     "sics": [],
+     "form": "D",
+     "adsh": "0002165223-26-000001",
+     "film_num": [
+      "261567256"
+     ],
+     "biz_locations": [
+      "Cupertino, CA"
+     ],
+     "file_type": "D",
+     "ma_i_individual": null,
+     "file_description": null,
+     "inc_states": [
+      "DE"
+     ],
+     "items": [
+      "06B"
+     ]
+    },
+    "sort": [
+     1794873600000,
+     "0002165223-26-000001:primary_doc.xml"
+    ]
+   },
+   {
+    "_index": "edgar_file",
+    "_id": "0002158721-26-000001:primary_doc.xml",
+    "_score": null,
+    "_source": {
+     "ciks": [
+      "0002158721"
+     ],
+     "period_ending": null,
+     "file_num": [
+      "021-604984"
+     ],
+     "display_names": [
+      "Tenacity Partners, LLC - Series 3  (CIK 0002158721)"
+     ],
+     "xsl": "xslFormDX01",
+     "schema_version": "X0708",
+     "sequence": 1,
+     "root_forms": [
+      "D"
+     ],
+     "file_date": "2026-11-17",
+     "biz_states": [
+      "CA"
+     ],
+     "sics": [],
+     "form": "D",
+     "adsh": "0002158721-26-000001",
+     "film_num": [
+      "261564066"
+     ],
+     "biz_locations": [
+      "San Francisco, CA"
+     ],
+     "file_type": "D",
+     "ma_i_individual": null,
+     "file_description": null,
+     "inc_states": [
+      "DE"
+     ],
+     "items": [
+      "06B",
+      "3C",
+      "3C.1"
+     ]
+    },
+    "sort": [
+     1794873600000,
+     "0002158721-26-000001:primary_doc.xml"
+    ]
+   },
+   {
+    "_index": "edgar_file",
+    "_id": "0001658448-26-000002:primary_doc.xml",
+    "_score": null,
+    "_source": {
+     "ciks": [
+      "0001658448"
+     ],
+     "period_ending": null,
+     "file_num": [
+      "021-604960"
+     ],
+     "display_names": [
+      "Ursa Space Systems Inc.  (CIK 0001658448)"
+     ],
+     "xsl": "xslFormDX01",
+     "schema_version": "X0708",
+     "sequence": 1,
+     "root_forms": [
+      "D"
+     ],
+     "file_date": "2026-11-17",
+     "biz_states": [
+      "NY"
+     ],
+     "sics": [],
+     "form": "D",
+     "adsh": "0001658448-26-000002",
+     "film_num": [
+      "261563539"
+     ],
+     "biz_locations": [
+      "Ithaca, NY"
+     ],
+     "file_type": "D",
+     "ma_i_individual": null,
+     "file_description": null,
+     "inc_states": [
+      "DE"
+     ],
+     "items": [
+      "06B"
+     ]
+    },
+    "sort": [
+     1794873600000,
+     "0001658448-26-000002:primary_doc.xml"
+    ]
+   },
+   {
+    "_index": "edgar_file",
+    "_id": "0001231919-26-001591:primary_doc.xml",
+    "_score": null,
+    "_source": {
+     "ciks": [
+      "0002073379"
+     ],
+     "period_ending": null,
+     "file_num": [
+      "021-605082"
+     ],
+     "display_names": [
+      "Finch Legal Inc.  (CIK 0002073379)"
+     ],
+     "xsl": "xslFormDX01",
+     "schema_version": "X0708",
+     "sequence": 1,
+     "root_forms": [
+      "D"
+     ],
+     "file_date": "2026-11-17",
+     "biz_states": [
+      "NY"
+     ],
+     "sics": [],
+     "form": "D",
+     "adsh": "0001231919-26-001591",
+     "film_num": [
+      "261566974"
+     ],
+     "biz_locations": [
+      "New York, NY"
+     ],
+     "file_type": "D",
+     "ma_i_individual": null,
+     "file_description": null,
+     "inc_states": [
+      "DE"
+     ],
+     "items": [
+      "06B"
+     ]
+    },
+    "sort": [
+     1794873600000,
+     "0001231919-26-001591:primary_doc.xml"
+    ]
+   },
+   {
+    "_index": "edgar_file",
+    "_id": "0002165459-26-000003:primary_doc.xml",
+    "_score": null,
+    "_source": {
+     "ciks": [
+      "0002165459"
+     ],
+     "period_ending": null,
+     "file_num": [
+      "021-605030"
+     ],
+     "display_names": [
+      "OnRails Technologies Inc.  (CIK 0002165459)"
+     ],
+     "xsl": "xslFormDX01",
+     "schema_version": "X0708",
+     "sequence": 1,
+     "root_forms": [
+      "D"
+     ],
+     "file_date": "2026-11-17",
+     "biz_states": [
+      "CA"
+     ],
+     "sics": [],
+     "form": "D/A",
+     "adsh": "0002165459-26-000003",
+     "film_num": [
+      "261565076"
+     ],
+     "biz_locations": [
+      "Stanford, CA"
+     ],
+     "file_type": "D/A",
+     "ma_i_individual": null,
+     "file_description": null,
+     "inc_states": [
+      "DE"
+     ],
+     "items": [
+      "06B"
+     ]
+    },
+    "sort": [
+     1794873600000,
+     "0002165459-26-000003:primary_doc.xml"
+    ]
+   }
+  ]
+ }
+}

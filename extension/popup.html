@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Job Tracker</title>
+    <script src="layout.js"></script>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Job Tracker</h1>
+      <p id="server" class="pill">Checking tracker…</p>
+    </header>
+    <p id="applied-today" class="today" hidden></p>
+
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-page" aria-controls="panel-page" aria-selected="true">This page</button>
+      <button type="button" role="tab" id="tab-runner" aria-controls="panel-runner" aria-selected="false" tabindex="-1">
+        Runner<span class="dot" aria-hidden="true"></span><span id="runner-tab-state" class="sr-only"></span>
+      </button>
+      <button type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false" tabindex="-1">Schedule</button>
+    </div>
+
+    <main>
+      <!-- This page: fill what's empty, then log the application -->
+      <section class="panel" role="tabpanel" id="panel-page" aria-labelledby="tab-page">
+        <p id="detected" class="banner" hidden></p>
+
+        <div class="block">
+          <button type="button" id="fill-btn" class="secondary" aria-describedby="fill-hint">Fill empty fields</button>
+          <p id="fill-hint" class="hint">Answers what Simplify left empty on this page. It never submits.</p>
+        </div>
+
+        <form id="log-form" class="card" novalidate aria-labelledby="log-heading">
+          <div class="head-row">
+            <h2 id="log-heading">Log this application</h2>
+            <button type="button" id="refresh-btn" class="link" aria-label="Refresh company and role">Refresh</button>
+          </div>
+          <div class="field">
+            <label for="company">Company <span class="req">(required)</span></label>
+            <input id="company" name="company" type="text" autocomplete="off" required />
+            <p id="company-error" class="error" hidden>Enter the company name.</p>
+          </div>
+          <div class="field">
+            <label for="role">Role <span class="opt">(optional)</span></label>
+            <input id="role" name="role" type="text" autocomplete="off" />
+          </div>
+          <p id="linkedin" class="note" hidden>From the LinkedIn post: <a id="linkedin-link" target="_blank" rel="noopener noreferrer"></a></p>
+          <button type="submit" id="log-btn" class="primary">Log this application</button>
+          <button type="button" id="dismiss-btn" class="secondary" hidden>Not now</button>
+          <button type="button" id="save-later-btn" class="secondary" aria-describedby="save-later-hint">Save for later</button>
+          <p id="save-later-hint" class="hint">Not applying yet? Saves this job to your Saved list. Slack reminds you each morning.</p>
+
+          <details class="more">
+            <summary>More options</summary>
+            <div class="more-body">
+              <div class="check">
+                <input id="report" name="report" type="checkbox" aria-describedby="report-hint" />
+                <label for="report">Log this for a fix</label>
+              </div>
+              <p id="report-hint" class="hint">Saves this page and your corrections for the nightly review.</p>
+              <p class="note url">Page: <span id="url"></span></p>
+            </div>
+          </details>
+        </form>
+
+        <p id="status" class="status" role="status"></p>
+      </section>
+
+      <!-- Runner: start or stop, what it opens, and what it searches for -->
+      <section class="panel" role="tabpanel" id="panel-runner" aria-labelledby="tab-runner" tabindex="0" hidden>
+        <div class="run">
+          <h2 id="runner-heading">Find and open jobs</h2>
+          <p id="runner-info" class="run-info">Checking…</p>
+          <button type="button" id="runner-btn" class="primary" aria-describedby="runner-info" aria-disabled="true">Start finding jobs</button>
+        </div>
+
+        <fieldset class="group">
+          <legend>What it opens</legend>
+          <div class="switch">
+            <input type="checkbox" id="easy-only" aria-describedby="mode-hint" />
+            <label for="easy-only">Easy Apply only</label>
+          </div>
+          <p id="mode-hint" class="hint">Company-site jobs are saved and opened first when you turn this off. Saved jobs older than 3 days are dropped.</p>
+          <div class="switch">
+            <input type="checkbox" id="ats-queue" aria-describedby="ats-hint" />
+            <label for="ats-queue">Open ATS queue jobs</label>
+          </div>
+          <p id="ats-hint" class="hint">Company-board jobs scored 8 or more open in their own windows. Off keeps them queued.</p>
+        </fieldset>
+
+        <details class="more" id="search-settings">
+          <summary>Search settings <span id="search-summary" class="summary-note"></span></summary>
+          <div class="more-body">
+            <div class="field">
+              <label for="searches">What to search for</label>
+              <textarea id="searches" rows="5" spellcheck="false" aria-describedby="searches-hint"></textarea>
+              <p id="searches-hint" class="hint">One search per line. Jobs from the last 24 hours come first, then older ones.</p>
+            </div>
+            <div class="field">
+              <label for="location">Location</label>
+              <select id="location">
+                <option value="United States">United States</option>
+                <option value="United Kingdom">United Kingdom</option>
+                <option value="India">India</option>
+              </select>
+            </div>
+            <fieldset class="field" aria-describedby="workplace-hint">
+              <legend>Workplace</legend>
+              <p id="workplace-hint" class="hint">None ticked searches every workplace type.</p>
+              <div class="check"><input type="checkbox" id="wt-remote" value="Remote" /><label for="wt-remote">Remote</label></div>
+              <div class="check"><input type="checkbox" id="wt-hybrid" value="Hybrid" /><label for="wt-hybrid">Hybrid</label></div>
+              <div class="check"><input type="checkbox" id="wt-in-person" value="In person" /><label for="wt-in-person">In person</label></div>
+            </fieldset>
+            <fieldset class="field" aria-describedby="jobtype-hint">
+              <legend>Job type</legend>
+              <p id="jobtype-hint" class="hint">Unticked searches every job type.</p>
+              <div class="check"><input type="checkbox" id="jt-contract" /><label for="jt-contract">Contract only</label></div>
+            </fieldset>
+          </div>
+        </details>
+
+        <p id="searches-status" class="status" role="status"></p>
+        <p id="runner-status" class="status" role="status"></p>
+      </section>
+
+      <!-- Schedule: start the runner by itself -->
+      <section class="panel" role="tabpanel" id="panel-schedule" aria-labelledby="tab-schedule" tabindex="0" hidden>
+        <div class="run">
+          <h2 id="schedule-heading">Start automatically</h2>
+          <p id="schedule-status" class="run-info schedule-status" role="status"></p>
+        </div>
+        <fieldset class="schedule" aria-labelledby="schedule-heading" aria-describedby="schedule-hint">
+          <p id="schedule-hint" class="hint">Chrome and the tracker need to be running at that time.</p>
+          <div class="field">
+            <label for="schedule-at">Start at</label>
+            <input id="schedule-at" type="datetime-local" aria-describedby="schedule-at-error" />
+            <p id="schedule-at-error" class="error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="schedule-jitter">Random delay, up to (minutes)</label>
+            <input id="schedule-jitter" type="number" min="0" max="120" step="1" inputmode="numeric" value="30" aria-describedby="schedule-jitter-hint schedule-jitter-error" />
+            <p id="schedule-jitter-hint" class="hint">Starts at a random time within this many minutes. 0 starts on time.</p>
+            <p id="schedule-jitter-error" class="error" hidden></p>
+          </div>
+          <div class="switch">
+            <input type="checkbox" id="schedule-daily" />
+            <label for="schedule-daily">Repeat every day</label>
+          </div>
+          <div class="row">
+            <button type="button" id="schedule-save" class="primary">Save schedule</button>
+            <button type="button" id="schedule-clear" class="secondary" hidden>Clear schedule</button>
+          </div>
+        </fieldset>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <a href="popup-classic.html" data-layout="classic">Switch to the classic layout</a>
+    </footer>
+
+    <script src="popup.js"></script>
+    <script src="popup-ui.js"></script>
+  </body>
+</html>

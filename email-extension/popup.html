@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Outreach Email</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Outreach Email</h1>
+      <p id="where" class="hint" role="status">Checking…</p>
+      <section aria-labelledby="write-heading">
+        <h2 id="write-heading">Insert the first email</h2>
+        <div class="field">
+          <label for="version">Version</label>
+          <select id="version" aria-describedby="version-hint"></select>
+          <p id="version-hint" class="hint">Picked to keep the A/B test even. You can change it.</p>
+        </div>
+        <div class="field">
+          <label for="subject">Subject</label>
+          <select id="subject" aria-describedby="subject-hint"></select>
+          <p id="subject-hint" class="hint">From the Subjects tab of your sheet, least used first.</p>
+        </div>
+        <div class="field">
+          <label for="first-name">First name</label>
+          <input id="first-name" type="text" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="role">Role <span class="hint">(optional)</span></label>
+          <input id="role" type="text" autocomplete="off" />
+        </div>
+        <button type="button" id="insert-btn" aria-describedby="insert-hint">Insert email</button>
+        <p id="insert-hint" class="hint">Then type the company name where it says {company}, and send. Follow-ups are saved to your Gmail drafts for you.</p>
+      </section>
+      <section aria-labelledby="log-heading">
+        <h2 id="log-heading">Log a sent email</h2>
+        <p id="log-hint" class="hint">Emails you insert here are logged on their own once sent. For any other email, open it in Gmail, then log it.</p>
+        <button type="button" id="log-btn" class="secondary" aria-describedby="log-hint">Log this email</button>
+      </section>
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

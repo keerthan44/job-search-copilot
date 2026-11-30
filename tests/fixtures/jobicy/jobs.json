@@ -1,0 +1,154 @@
+{
+ "apiVersion": "2.2.22",
+ "documentationUrl": "https://jobi.cy/apidocs",
+ "friendlyNotice": "Thanks for using Jobicy API! Please ensure Jobicy is clearly credited with a direct link to the source, and all application buttons redirect to the original job URL provided in this feed. That’s all! You might be building something amazing, we wish you the best of luck!",
+ "jobCount": 7,
+ "lastUpdate": "2026-11-25T15:54:35+00:00",
+ "nextCursor": null,
+ "hasMore": false,
+ "appliedFilters": {
+  "count": 100,
+  "geo": "apac"
+ },
+ "statusCode": 200,
+ "success": true,
+ "jobs": [
+  {
+   "id": 156940,
+   "url": "https://jobicy.com/jobs/156940-software-engineer-storage",
+   "jobSlug": "156940-software-engineer-storage",
+   "jobTitle": "Software Engineer - Storage",
+   "companyName": "Supabase",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/06/611d3bfa-221.png",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Anywhere",
+   "jobLevel": "Any",
+   "jobExcerpt": "About Supabase Supabase is the Postgres development platform, built by developers for developers. We provide a complete backend solution including Database, Auth, Storage, Edge Functions, Realtime, an",
+   "jobDescription": "<h3><strong>About Supabase</strong></h3>\n<p>Supabase is the Postgres development platform, built by developers for developers. We provide a complete backend solution including Database, Auth, Storage, Edge Functions, Realtime, and Vector Search. All services are deeply integrated and designed for growth.</p>\n<h3><strong>About the Role</strong></h3>\n<p><a href=\"https://supabase.com/docs/guides/storage\" rel=\"nofollow ugc noopener\" target=\"_blank\">Supabase Storage</p><p>Apply via <a href=\"https://jobs.ashbyhq.com/supabase\">our board</a> or read <a href=\"https://jobicy.com/company/supabase\">more</a>.</p>",
+   "pubDate": "2026-11-25T03:25:15+00:00"
+  },
+  {
+   "id": 156939,
+   "url": "https://jobicy.com/jobs/156939-data-api-engineer",
+   "jobSlug": "156939-data-api-engineer",
+   "jobTitle": "Data API Engineer",
+   "companyName": "Supabase",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/06/611d3bfa-221.png",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Anywhere",
+   "jobLevel": "Any",
+   "jobExcerpt": "About Supabase Supabase is the Postgres development platform, built by developers for developers. We provide a complete backend solution including Database, Auth, Storage, Edge Functions, Realtime, an",
+   "jobDescription": "<h3><strong>About Supabase</strong></h3>\n<p>Supabase is the Postgres development platform, built by developers for developers. We provide a complete backend solution including Database, Auth, Storage, Edge Functions, Realtime, and Vector Search. All services are deeply integrated and designed for growth.</p>\n<h3><strong>About the Role</strong></h3>\n<p>We’re looking for a Data API Engineer to join our Data API Team and help improve the feature set, reliability and performance of our Data API, based on the PostgREST project.</p>\n<p>This role is ideal for someone who thrives in async, fast-paced environments and is excited about building developer tools that scale to millions.</p>",
+   "pubDate": "2026-11-25T03:25:13+00:00"
+  },
+  {
+   "id": 164107,
+   "url": "https://jobicy.com/jobs/164107-software-engineer-agentic-ai-integrations",
+   "jobSlug": "164107-software-engineer-agentic-ai-integrations",
+   "jobTitle": "Software Engineer- Agentic AI & Integrations",
+   "companyName": "WIN Home Inspection",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/11/eac3c569c493-221.webp",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC",
+   "jobLevel": "Any",
+   "jobExcerpt": "ABOUT THE ROLE WIN is seeking highly skilled, hands-on Software Engineers to help build innovative digital applications, AI-powered solutions, and scalable technology platforms. WIN is investing heavi",
+   "jobDescription": "<ul>\n<li>\n</p>\n<p><strong>ABOUT THE ROLE</strong></p>\n<p>WIN is seeking highly skilled, hands-on Software Engineers to help build innovative digital applications, AI-powered solutions, and scalable technology platforms.</p>\n<p>WIN is investing heavily in agentic AI, intelligent automation, and advanced digital platforms to transform how customers access home services and how service professionals deliver them across the $700 billion U.S. home services industry.</p>",
+   "pubDate": "2026-11-24T12:58:56+00:00"
+  },
+  {
+   "id": 156992,
+   "url": "https://jobicy.com/jobs/156992-senior-product-manager-user-acquisition",
+   "jobSlug": "156992-senior-product-manager-user-acquisition",
+   "jobTitle": "Senior Product Manager, User Acquisition",
+   "companyName": "RevenueCat",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2021/09/e9b2999e3e7950f153097909d027dda2.jpg",
+   "jobIndustry": [
+    "Product & Operations"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC,  EMEA,  LATAM,  Canada,  USA",
+   "jobLevel": "Senior",
+   "jobExcerpt": "RevenueCat gives app businesses the infrastructure and tools to build, run, and improve their monetization. Since graduating from YC's S18 batch, we've grown into the default monetization platform for",
+   "jobDescription": "<p>RevenueCat gives app businesses the infrastructure and tools to build, run, and improve their monetization. Since graduating from YC's S18 batch, we've grown into the default monetization platform for mobile. </p>\n<p>We're in 50%+ of newly shipped subscription apps, we process $16B+ in annual purchase volume, and we help everyone from a solo developer to the OpenAI mobile team understand and grow their revenue.</p>\n<p>We're a remote-first team of 150+ people across 25+ countries, guided by values we actually practice: Customer Obsession, Always Be Shipping, Own It, and Balance. </p>",
+   "pubDate": "2026-11-25T03:30:34+00:00",
+   "salaryMin": 230000,
+   "salaryMax": 230000,
+   "salaryCurrency": "USD",
+   "salaryPeriod": "yearly"
+  },
+  {
+   "id": 156989,
+   "url": "https://jobicy.com/jobs/156989-senior-financial-analyst-fpa",
+   "jobSlug": "156989-senior-financial-analyst-fpa",
+   "jobTitle": "Senior Financial Analyst (FP&A)",
+   "companyName": "Thumbtack",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2021/05/Jobicy-210503180426-842530.jpg",
+   "jobIndustry": [
+    "Finance & Accounting"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Philippines",
+   "jobLevel": "Senior",
+   "jobExcerpt": "Thumbtack helps millions of people confidently care for their homes. Thumbtack is the one app you need to take care of and improve your home — from personalized guidance to AI tools and a best-in-clas",
+   "jobDescription": "<h3><strong>Thumbtack helps millions of people confidently care for their homes.</strong></h3>\n<p>Thumbtack is the one app you need to take care of and improve your home — from personalized guidance to AI tools and a best-in-class hiring experience. Every day in every county of the U.S., people turn to Thumbtack to complete urgent repairs, seasonal maintenance and bigger improvements. We help homeowners know which projects to do, when to do them and who to hire from our growing community of 300,000 local service businesses. If making an impact inspires you, join us. Imagine what we’ll build together.</p>\n</p>\n<h3><strong>About the Finance Team</strong></p>",
+   "pubDate": "2026-11-25T03:30:29+00:00"
+  },
+  {
+   "id": 164248,
+   "url": "https://jobicy.com/jobs/164248-senior-backend-software-engineer-identity-foundations",
+   "jobSlug": "164248-senior-backend-software-engineer-identity-foundations",
+   "jobTitle": "Senior Backend Software Engineer | Identity Foundations",
+   "companyName": "Wellhub",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/11/86f576549fb3-221.webp",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Part-Time"
+   ],
+   "jobGeo": "Brazil",
+   "jobLevel": "Senior",
+   "jobExcerpt": "Your wellbeing, our mission. Join a company shaping a healthier world. GET TO KNOW US At Wellhub we're revolutionizing workplace wellness. Our platform connects employees worldwide to the best partner",
+   "jobDescription": "<p><strong>Your wellbeing, our mission. Join a company shaping a healthier world.</strong></p>\n<p><strong>GET TO KNOW US</strong></p>\n<p>At <a href=\"https://jobicy.com/company/wellhub\" target=\"_blank\" rel=\"noopener\">Wellhub</a> we're revolutionizing workplace wellness. Our platform connects employees worldwide to the best partners for fitness, mindfulness, therapy, nutrition, and sleep—all in one simple subscription. Headquartered in NYC with team members in Europe, North America and South America, we’re on a mission to make every company a wellness company.</p>",
+   "pubDate": "2026-11-25T11:37:16+00:00"
+  },
+  {
+   "id": 164256,
+   "url": "https://jobicy.com/jobs/164256-compiler-engineer-machine-learning-compiler",
+   "jobSlug": "164256-compiler-engineer-machine-learning-compiler",
+   "jobTitle": "Compiler Engineer - Machine Learning Compiler",
+   "companyName": "Mythic",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/11/7776eeb4ac5a-221.webp",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Canada,  USA",
+   "jobLevel": "Any",
+   "jobExcerpt": "About us Mythic is building the future of AI computing with breakthrough analog technology that delivers 100× the performance of traditional digital systems at the same power and cost. This unlocks bi",
+   "jobDescription": "<p><b>About us</b></p>\n\n<p><a href=\"https://jobicy.com/company/mythic\" target=\"_blank\" rel=\"noopener\">Mythic</a> is building the future of AI computing with breakthrough analog technology that delivers 100× the performance of traditional digital systems at the same power and cost. This unlocks bigger, more capable models and faster, more responsive applications—whether in edge devices like drones, robotics, and sensors, or in cloud and data center environments. Our technology powers everything from large language models and CNNs to advanced signal processing, and is engineered to operate from –40 °C to +125 °C, making it ideal for industrial, automotive, aerospace, and defense.</p>",
+   "pubDate": "2026-11-25T12:35:04+00:00"
+  }
+ ]
+}

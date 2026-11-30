@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the job tracker fix review every night at 00:30 IST, after the email sync
+
+[Timer]
+OnCalendar=*-*-* 00:30:00 Asia/Kolkata
+# If the laptop was asleep or off, run as soon as it is back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

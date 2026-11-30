@@ -1,0 +1,34 @@
+{
+ "meta": {},
+ "result": {
+  "jobOpening": {
+   "jobOpeningShareUrl": "https://abstra.bamboohr.com/careers/36",
+   "jobOpeningName": "Senior Software Development Engineer in Test (SSDET)",
+   "jobOpeningStatus": "Open",
+   "jobCategoryId": null,
+   "departmentId": null,
+   "departmentLabel": "",
+   "employmentStatusLabel": "Contractor / Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null,
+    "postalCode": null,
+    "addressCountry": null
+   },
+   "atsLocation": {
+    "country": null,
+    "countryId": null,
+    "state": null,
+    "city": null
+   },
+   "description": "<p><span style=\"font-size: 12pt\"><span>As a <span style=\"font-weight: bold\">Senior</span> <span style=\"font-weight: bold\">Software Development Engineer in Test (SSDET)</span>, you will be working in a high-energy team, developing\u00a0and executing automated or manual tests in various stages of development by using the best engineering practices in the industry today. Passion for all aspects of software development is critical. We are building teams that are empowered to solve\u00a0the business\u00a0needs by having a rapid development and deployment pipeline with a focus on automation and releasing software.</span><span>\u00a0</span></span></p>\n<p><br></p>\n<p><span style=\"font-size: 12pt\"><span style=\"font-weight: bold\">Location:</span> <span style=\"font-weight: bold\">ONLY LATAM</span> 100% Remote. Working hours are based on the US Central-Eastern Time Zone.</span></p>\n<p><br></p>\n<p><span style=\"font-size: 12pt; font-weight: bold\">About Us:</span></p>\n<p><span style=\"font-size: 12pt\">Abstra is a fast-growing, Nearshore Tech Talent services company, providing top Latin American tech talent to U.S. companies and beyond. Founded by U.S.-bred engineers with over 15 years of experience, Abstra specializes in sourcing skilled professionals across a wide range of technologies to meet our clients\u2019 needs, driving innovation and efficiency.</span></p>\n<p><br></p>\n<p><span style=\"font-weight: bold\"><span><span>Job Functions, Essential Duties and Responsibilities:</span></span></span><span>\u00a0</span></p>",
+   "compensation": null,
+   "datePosted": "2025-09-04",
+   "minimumExperience": "Experienced",
+   "locationType": "1",
+   "seekPromoted": false,
+   "aiProcessingDisclosureEnabled": false
+  }
+ }
+}

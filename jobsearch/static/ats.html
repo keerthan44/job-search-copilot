@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobs from company boards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&display=swap">
+<link rel="stylesheet" href="/leads/static/leads.css">
+<script src="/leads/static/theme.js"></script>
+<link rel="stylesheet" href="/ats/static/ats.css">
+</head>
+<body>
+<a class="skip" href="#review">Skip to jobs to review</a>
+<header class="top">
+  <button type="button" id="theme-toggle" class="theme-toggle">Theme</button>
+  <h1>Jobs from company boards</h1>
+  <p class="muted">Jobs found on Ashby, Greenhouse, Lever, Workable, SmartRecruiters and Recruitee boards. Each job is
+    checked against your rules, then the local model scores it out of 10. A score of 8 or more is queued: the runner
+    opens it and fills the form, and you press Submit. A score of 5 to 7 waits here (and in Slack) for you to queue or
+    drop it. A job you applied to is never opened again.
+    <a href="/leads">Startup leads</a> · <a href="/outreach">Cold emails</a></p>
+  <ul id="totals" class="stats" aria-label="Totals"></ul>
+</header>
+<nav aria-label="Job lists" class="lists-nav">
+  <ul id="nav"></ul>
+</nav>
+<div class="status-bar">
+  <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+</div>
+<main>
+<div id="lists"></div>
+<section class="boards" aria-labelledby="boards-heading">
+  <h2 id="boards-heading">Boards</h2>
+  <div class="table-wrap" role="region" aria-labelledby="boards-caption" tabindex="0">
+    <table id="boards">
+      <caption id="boards-caption">Company boards found, by portal and how they were found</caption>
+      <thead>
+        <tr>
+          <th scope="col">Portal</th>
+          <th scope="col">Board status</th>
+          <th scope="col">Found through</th>
+          <th scope="col">Boards</th>
+          <th scope="col">Read at least once</th>
+          <th scope="col">Open jobs</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+</main>
+<script src="/ats/static/ats.js"></script>
+</body>
+</html>

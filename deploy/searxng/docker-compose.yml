@@ -1,0 +1,18 @@
+# Local SearXNG for the leads' web_search tool (jobsearch/leads/web.py).
+# Only on 127.0.0.1. Start once (it restarts with Docker):
+#   echo "SEARXNG_SECRET=$(openssl rand -hex 32)" > deploy/searxng/.env
+#   docker compose -f deploy/searxng/docker-compose.yml up -d
+# Check: curl 'http://127.0.0.1:8888/search?q=test&format=json' | head -c 300
+services:
+  searxng:
+    # TODO pin to a digest (or a dated release tag) instead of latest
+    image: searxng/searxng:latest
+    container_name: jobsearch-searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"
+    environment:
+      SEARXNG_BASE_URL: http://127.0.0.1:8888/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?put SEARXNG_SECRET in deploy/searxng/.env (see the top of this file)}
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro

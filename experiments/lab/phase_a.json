@@ -1,0 +1,49 @@
+[
+ {
+  "model": "qwen3-vl:4b-instruct",
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "A1_q4_decide_short_text"
+ },
+ {
+  "model": "qwen3-vl:4b-instruct",
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": false,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "A2_q4_decide_full_text"
+ },
+ {
+  "model": "qwen3-vl:4b-instruct",
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "none",
+  "html": 6000,
+  "name": "A3_q4_decide_short_notext"
+ },
+ {
+  "model": "qwen3-vl:4b-instruct",
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "A4_q4_decide_short_text_noimg",
+  "image": false
+ },
+ {
+  "model": "qwen3-vl:4b-instruct",
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "A5_q4_decide_short_text_fewshot",
+  "fewshot": true
+ }
+]

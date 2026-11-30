@@ -1,0 +1,10 @@
+[Unit]
+Description=Job tracker: nightly review (suggested fixes for logged issues; your answer edits on Slack)
+
+[Service]
+NoNewPrivileges=yes
+# No PrivateTmp: review-issues opens a terminal, which needs the X11 socket in /tmp.
+Type=oneshot
+WorkingDirectory=%h/code/work/rohin/resume/job-search-automation
+ExecStart=-%h/.local/bin/uv run jobs review-answers
+ExecStart=%h/.local/bin/uv run jobs review-issues

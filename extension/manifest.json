@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "Job Tracker",
+  "version": "0.22.2",
+  "description": "Sends LinkedIn Easy Apply jobs to Slack, opens company-site forms for Simplify, fills what it leaves, logs what you submit.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "tabGroups"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Job Tracker"
+  },
+  "icons": {
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://boards.greenhouse.io/*",
+        "https://job-boards.greenhouse.io/*",
+        "https://jobs.lever.co/*",
+        "https://jobs.ashbyhq.com/*",
+        "https://apply.workable.com/*",
+        "https://*.workable.com/*",
+        "https://wellfound.com/*",
+        "https://www.linkedin.com/*",
+        "https://ats.rippling.com/*",
+        "https://*.rippling.com/*",
+        "https://jobs.gem.com/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://*.myworkday.com/*",
+        "https://*.myworkdaysite.com/*",
+        "https://*.icims.com/*",
+        "https://jobs.smartrecruiters.com/*",
+        "https://*.bamboohr.com/*",
+        "https://careers.jobscore.com/*",
+        "https://jobs.jobvite.com/*",
+        "https://*.breezy.hr/*",
+        "https://*.recruitee.com/*",
+        "https://*.teamtailor.com/*",
+        "https://*.pinpointhq.com/*"
+      ],
+      "js": [
+        "extract.js",
+        "simplify.js",
+        "workday.js",
+        "filler.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://www.linkedin.com/*"
+      ],
+      "js": [
+        "sources/linkedin.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+[
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_qwen35_4b",
+  "model": "qwen3.5:4b"
+ },
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_qwen3vl_8b",
+  "model": "qwen3-vl:8b-instruct"
+ },
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_qwen35_9b",
+  "model": "qwen3.5:9b"
+ },
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_gemma4_e4b",
+  "model": "gemma4:e4b"
+ },
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_holo31_4b",
+  "model": "hf.co/mradermacher/Holo-3.1-4B-GGUF:Q4_K_M"
+ },
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_holo31_9b",
+  "model": "hf.co/mradermacher/Holo-3.1-9B-GGUF:Q4_K_M"
+ },
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_venus2_9b",
+  "model": "hf.co/bartowski/UI-Venus-2-9B-GGUF:Q4_K_M"
+ },
+ {
+  "prompt": "decide",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "B_venus15_8b",
+  "model": "hf.co/mradermacher/UI-Venus-1.5-8B-GGUF:Q4_K_M"
+ }
+]

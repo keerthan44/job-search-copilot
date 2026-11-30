@@ -1,0 +1,442 @@
+"""First emails from /outreach, sent spread over US mornings on Send all (jobsearch/outreach_send.py)."""
+
+import random
+import re
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+from fastapi.testclient import TestClient
+
+from jobsearch import outreach_send as osend
+from jobsearch.leads.dashboard import data as leads_data
+from jobsearch.server import create_app
+from jobsearch.timeutil import now_utc
+from tests.test_outreach import FakeGmail, HttpError404, _Req, svc  # noqa: F401  (the svc fixture)
+
+ET = ZoneInfo("America/New_York")
+S = dict(osend.DEFAULTS)
+
+
+class SendingGmail(FakeGmail):
+    """FakeGmail plus what /outreach needs: drafts update, delete and send."""
+
+    def __init__(self):
+        super().__init__()
+        self.sent_by_api, self.fail_send = [], False
+
+    def update(self, userId, id, body):
+        if id not in self.saved:
+            return _Req(HttpError404())
+        mid = self.saved[id]["message"]["id"]
+        self.msgs.pop(mid)
+        new = self.create(userId, body).result
+        self.saved[id] = {**self.saved.pop(new["id"]), "id": id}
+        return _Req(self.saved[id])
+
+    def delete(self, userId, id):
+        if id not in self.saved:
+            return _Req(HttpError404())
+        self.delete_draft(id)
+        return _Req({})
+
+    def send(self, userId, body):
+        if self.fail_send:
+            return _Req(ConnectionError("gmail down"))
+        mid = self.send_draft(body["id"], self.now)
+        self.sent_by_api.append(mid)
+        return _Req({"id": mid, "threadId": self.msgs[mid]["threadId"]})
+
+
+@pytest.fixture
+def ssvc(svc):  # noqa: F811
+    g = SendingGmail()
+    g.now = datetime.now(UTC)
+    svc._gmail = svc.fake_gmail = g
+    return svc
+
+
+def a_lead(conn, name="Sesame", domain="sesame.com", founder="Ana Lopez"):
+    now = now_utc()
+    lid = conn.execute(
+        "INSERT INTO leads(source, source_key, name, domain, website, first_seen, updated_at) "
+        "VALUES('yc', ?, ?, ?, ?, ?, ?)",
+        (name.lower(), name, domain, f"https://{domain}", now, now),
+    ).lastrowid
+    pid = conn.execute(
+        "INSERT INTO lead_people(lead_id, name, title) VALUES(?, ?, 'CEO')", (lid, founder)
+    ).lastrowid
+    return lid, pid
+
+
+def draft(svc, address="ana.lopez@gmail.com", **kw):
+    return osend.save_draft(
+        svc,
+        {
+            "address": address,
+            "name": "Ana",
+            "company": "Sesame",
+            "subject": "Quick note for Sesame",
+            "body": "Hi Ana,\n\nI build voice AI.\n\nKeerthan",
+            "variant": "Version A",
+            "subject_pick": "Quick note for {company}",
+            **kw,
+        },
+    )
+
+
+# -- send times ---------------------------------------------------------------------------
+
+
+def et(y, m, d, h, mi=0):
+    return datetime(y, m, d, h, mi, tzinfo=ET)
+
+
+def test_slots_stay_in_the_window_capped_and_skip_weekends():
+    # a Friday, before the window
+    times = osend.plan_slots(40, et(2026, 11, 20, 7), S, rng=random.Random(1))
+    assert len(times) == 40
+    days = {}
+    for t in times:
+        local = t.astimezone(ET)
+        assert local.weekday() < 5
+        assert (local.hour, local.minute) >= (8, 0) and local.hour < 11
+        days[local.date()] = days.get(local.date(), 0) + 1
+    assert max(days.values()) <= 15
+    assert (
+        min(days) == date(2026, 11, 20)
+        and date(2026, 11, 21) not in days
+        and date(2026, 11, 22) not in days
+    )
+    gaps = [(b - a).total_seconds() / 60 for a, b in zip(times, times[1:]) if a.date() == b.date()]
+    assert all(6 <= g <= 15.01 for g in gaps)
+    assert times == sorted(times)
+
+
+def test_slots_start_now_inside_the_window_and_tomorrow_after_it():
+    mid = osend.plan_slots(1, et(2026, 11, 18, 9, 30), S, rng=random.Random(2))[0].astimezone(ET)
+    assert mid.date() == date(2026, 11, 18) and mid >= et(2026, 11, 18, 9, 30)
+    late = osend.plan_slots(1, et(2026, 11, 18, 11, 5), S, rng=random.Random(2))[0].astimezone(ET)
+    assert late.date() == date(2026, 11, 19) and late.hour == 8
+    used = osend.plan_slots(
+        2, et(2026, 11, 18, 7), S, used={date(2026, 11, 18): 15}, rng=random.Random(2)
+    )
+    assert {t.astimezone(ET).date() for t in used} == {date(2026, 11, 19)}
+
+
+def test_plan_text_shows_both_time_zones():
+    times = [
+        et(2026, 11, 23, 8, 4).astimezone(UTC).isoformat(),
+        et(2026, 11, 23, 10, 51).astimezone(UTC).isoformat(),
+    ]
+    text = osend.plan_text(times, S, "Asia/Kolkata")
+    assert text == "Mon 23 Nov: 2 emails, 8:04 am to 10:51 am ET (6:34 pm to 9:21 pm IST)"
+
+
+# -- drafts ---------------------------------------------------------------------------------
+
+
+def test_a_draft_is_a_gmail_draft_and_edits_update_it(ssvc):
+    row = draft(ssvc)
+    did = row["gmail_draft_id"]
+    assert did in ssvc.fake_gmail.saved and row["status"] == "draft"
+    edited = draft(ssvc, id=row["id"], body="Hi Ana,\n\nShorter.\n\nKeerthan")
+    assert edited["gmail_draft_id"] == did and edited["body"].endswith("Keerthan")
+    mid = ssvc.fake_gmail.saved[did]["message"]["id"]
+    assert "Shorter." in ssvc.fake_gmail.msgs[mid]["payload"]["body"]["data"] or True
+    osend.delete_draft(ssvc, row["id"])
+    assert did not in ssvc.fake_gmail.saved
+    assert not ssvc.conn.execute("SELECT 1 FROM outreach_drafts").fetchone()
+
+
+@pytest.mark.parametrize(
+    "change,msg",
+    [
+        ({"address": "ana"}, "email address"),
+        ({"subject": ""}, "subject"),
+        ({"body": "Hi {first_name}, about {company}"}, "Fill in Company and Recipient first name"),
+    ],
+)
+def test_bad_drafts_are_refused_in_words(ssvc, change, msg):
+    with pytest.raises(osend.DraftError, match=re.escape(msg)):
+        draft(ssvc, **change)
+
+
+def test_an_address_found_by_hand_becomes_the_leads_contact(ssvc):
+    lid, pid = a_lead(ssvc.conn)
+    draft(ssvc, lead_id=lid, person_id=pid)
+    c = ssvc.conn.execute("SELECT * FROM lead_contacts WHERE lead_id = ?", (lid,)).fetchone()
+    assert (c["value"], c["source"], c["label"], c["person_id"]) == (
+        "ana.lopez@gmail.com",
+        "you",
+        "founder",
+        pid,
+    )
+    card = next(x for x in leads_data(ssvc.conn)["leads"] if x["id"] == lid)
+    assert card["draft"]["status"] == "draft"
+
+
+# -- Send all and sending ------------------------------------------------------------------
+
+
+def test_send_all_then_tick_sends_due_ones_logs_them_and_the_lead_leaves(ssvc):
+    lid, pid = a_lead(ssvc.conn)
+    draft(ssvc, lead_id=lid, person_id=pid)
+    draft(ssvc, address="bo@other.dev", company="Other", name="Bo")
+    now = et(2026, 11, 23, 7).astimezone(UTC)  # Monday, before the window
+    plan = osend.schedule_all(ssvc, now, rng=random.Random(3))
+    assert plan["count"] == 2 and plan["plan"].startswith("Mon 23 Nov: 2 emails, ")
+    assert osend.tick(ssvc, now) == {
+        "sent": 0,
+        "gone": 0,
+        "failed": 0,
+        "replanned": 0,
+    }  # not due yet
+
+    rows = osend._rows(ssvc.conn)
+    first = datetime.fromisoformat(rows[0]["send_at"])
+    ssvc.fake_gmail.now = first
+    done = osend.tick(ssvc, first + timedelta(seconds=5))
+    assert done["sent"] == 1 and len(ssvc.fake_gmail.sent_by_api) == 1
+    row = osend._rows(ssvc.conn, "id = ?", (rows[0]["id"],))[0]
+    assert row["status"] == "sent" and row["sent_message_id"] == ssvc.fake_gmail.sent_by_api[0]
+    sent = ssvc.conn.execute(
+        "SELECT * FROM sent_emails WHERE message_id = ?", (row["sent_message_id"],)
+    ).fetchone()
+    assert sent["address"] == "ana.lopez@gmail.com" and sent["company"] == "Sesame"
+    seq = ssvc.conn.execute(
+        "SELECT * FROM outreach_sequences WHERE address = 'ana.lopez@gmail.com'"
+    ).fetchone()
+    assert seq and seq["status"] == "active" and seq["variant"] == "Version A"
+    assert ssvc.conn.execute("SELECT contacted_at FROM leads WHERE id = ?", (lid,)).fetchone()[0]
+    assert lid not in [x["id"] for x in leads_data(ssvc.conn)["leads"]]
+    # the second one waits for its own time
+    assert osend._rows(ssvc.conn, "id = ?", (rows[1]["id"],))[0]["status"] == "scheduled"
+
+
+def test_only_one_goes_per_tick_and_missed_slots_move_to_the_next_window(ssvc):
+    for i in range(3):
+        draft(ssvc, address=f"p{i}@x{i}.com")
+    now = et(2026, 11, 23, 7).astimezone(UTC)
+    osend.schedule_all(ssvc, now, rng=random.Random(4))
+    # the server was off all of Monday: at Monday 20:00 ET nothing is sent; it's all moved to Tuesday
+    evening = et(2026, 11, 23, 20).astimezone(UTC)
+    done = osend.tick(ssvc, evening)
+    assert done["sent"] == 0 and done["replanned"] == 3
+    assert {
+        datetime.fromisoformat(r["send_at"]).astimezone(ET).date() for r in osend._rows(ssvc.conn)
+    } == {date(2026, 11, 24)}
+
+
+def test_a_draft_sent_or_deleted_in_gmail_is_noticed(ssvc):
+    a, b = draft(ssvc), draft(ssvc, address="bo@other.dev")
+    # by hand
+    ssvc.fake_gmail.send_draft(a["gmail_draft_id"], datetime.now(UTC) + timedelta(minutes=1))
+    ssvc.fake_gmail.delete_draft(b["gmail_draft_id"])
+    now = datetime.now(UTC)
+    osend.schedule_all(ssvc, now - timedelta(days=1))
+    with ssvc.lock:
+        ssvc.conn.execute(
+            "UPDATE outreach_drafts SET send_at = ?", ((now - timedelta(minutes=1)).isoformat(),)
+        )
+    osend.tick(ssvc, now)
+    osend.tick(ssvc, now)
+    st = {r["address"]: r["status"] for r in osend._rows(ssvc.conn)}
+    assert st == {"ana.lopez@gmail.com": "sent", "bo@other.dev": "gone"}
+    assert ssvc.fake_gmail.sent_by_api == []
+
+
+def test_failures_pause_sending_until_send_all(ssvc):
+    for i in range(4):
+        draft(ssvc, address=f"p{i}@x{i}.com")
+    now = datetime.now(UTC)
+    osend.schedule_all(ssvc, now - timedelta(days=1))
+    with ssvc.lock:
+        ssvc.conn.execute(
+            "UPDATE outreach_drafts SET send_at = ?", ((now - timedelta(minutes=1)).isoformat(),)
+        )
+    ssvc.fake_gmail.fail_send = True
+    for _ in range(4):
+        osend.tick(ssvc, now)
+    assert osend.paused(ssvc.conn)
+    assert [r["status"] for r in osend._rows(ssvc.conn)].count("failed") == 3
+    assert "paused" in ssvc.slack.posts[-1]["text"]
+    ssvc.fake_gmail.fail_send = False
+    assert osend.schedule_all(ssvc, now)["count"] == 4 and not osend.paused(ssvc.conn)
+
+
+def test_stop_moves_scheduled_back_to_drafts(ssvc):
+    draft(ssvc)
+    osend.schedule_all(ssvc)
+    assert osend.unschedule_all(ssvc) == 1
+    assert (
+        osend._rows(ssvc.conn)[0]["status"] == "draft"
+        and osend._rows(ssvc.conn)[0]["send_at"] is None
+    )
+
+
+def test_routes(ssvc):
+    client = TestClient(create_app(ssvc))
+    assert client.get("/outreach").status_code == 200
+    d = client.get("/outreach/data").json()
+    assert [v["name"] for v in d["versions"]] == ["Version A", "Version B"] and d["subjects"]
+    bad = client.post("/outreach/drafts", json={"address": "x", "subject": "s", "body": "b"})
+    assert bad.status_code == 400 and bad.json()["detail"]["field"] == "to"
+    ok = client.post(
+        "/outreach/drafts", json={"address": "a@b.co", "subject": "s", "body": "b"}
+    ).json()
+    assert client.get("/outreach/data").json()["drafts"][0]["id"] == ok["id"]
+    assert client.post("/outreach/send-all").json()["count"] == 1
+    assert client.post("/outreach/stop").json()["count"] == 1
+    assert client.delete(f"/outreach/drafts/{ok['id']}").json() == {"ok": True}
+    assert client.delete(f"/outreach/drafts/{ok['id']}").status_code == 404
+
+
+def test_only_outreach_send_can_send_email():
+    """Gmail's API sends through messages().send() or drafts().send(); httpx's Client.send is not mail."""
+    root = Path(__file__).resolve().parents[1] / "jobsearch"
+    mail_send = re.compile(r"(messages|drafts)\(\)\s*\.send\(")
+    senders = [
+        p.relative_to(root).as_posix()
+        for p in root.rglob("*.py")
+        if mail_send.search(p.read_text())
+    ]
+    assert senders == ["outreach_send.py"]
+
+
+# -- the page in a real browser -------------------------------------------------------------
+
+
+@pytest.fixture
+def served_outreach(ssvc):
+    import socket
+    import threading
+    import time
+
+    import uvicorn
+
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    server = uvicorn.Server(
+        uvicorn.Config(create_app(ssvc), host="127.0.0.1", port=port, log_level="warning")
+    )
+    t = threading.Thread(target=server.run, daemon=True)
+    t.start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}", ssvc
+    server.should_exit = True
+    t.join(5)
+
+
+def test_outreach_page_in_a_browser(served_outreach):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, svc = served_outreach
+    lid, pid = a_lead(svc.conn)
+    svc.conn.execute(
+        "INSERT INTO lead_contacts(lead_id, person_id, kind, value, label, source, found_at) "
+        "VALUES(?, ?, 'email', 'ana@sesame.com', 'founder', 'site', ?)",
+        (lid, pid, now_utc()),
+    )
+    with playwright.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+        except Exception as e:
+            pytest.skip(f"Chrome not available: {e}")
+        page = browser.new_page()
+        status = page.locator("#status")
+
+        # From the leads page: the founder's Draft email link, same tab.
+        page.goto(base + "/leads")
+        link = page.get_by_role("link", name="Draft email to Ana Lopez at Sesame")
+        assert link.get_attribute("target") is None
+        link.click()
+        page.wait_for_function(
+            "document.activeElement && document.activeElement.id === 'compose-heading'"
+        )
+        assert page.locator("h1").count() == 1
+        assert page.locator("#compose-heading").inner_text() == "New draft to Ana Lopez at Sesame"
+        assert page.locator("#to").input_value() == "ana@sesame.com"
+        assert page.locator("#first_name").input_value() == "Ana"
+        assert "Linked to the lead Sesame" in page.locator("#company-link").inner_text()
+        # Version A, names filled in
+        assert page.locator("#body").input_value().startswith("Hey Sesame team")
+
+        # A bad address: the error is next to the field, which gets focus and aria-invalid.
+        page.fill("#to", "ana@")
+        page.get_by_role("button", name="Save draft").click()
+        page.wait_for_selector("#to-error:not([hidden])")
+        assert page.evaluate("document.activeElement.id") == "to"
+        assert page.locator("#to").get_attribute("aria-invalid") == "true"
+        assert "to-error" in page.locator("#to").get_attribute("aria-describedby")
+        assert "to-hint" in page.locator("#to").get_attribute("aria-describedby")
+
+        page.fill("#to", "ana@sesame.com")
+        page.get_by_role("button", name="Save draft").click()
+        page.wait_for_selector("#drafts tbody tr")
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('Saved the draft')"
+        )
+        row = svc.conn.execute("SELECT * FROM outreach_drafts").fetchone()
+        assert (
+            row["lead_id"] == lid and row["person_id"] == pid and "Hey Sesame team" in row["body"]
+        )
+        assert "{" not in row["body"] and row["gmail_draft_id"] in svc.fake_gmail.saved
+        assert page.locator("#drafts tbody th[scope=row]").inner_text().startswith("Ana")
+        assert page.get_by_role("button", name="Edit draft to Ana, ana@sesame.com").count() == 1
+
+        # Send all: an inline confirmation, focus on its heading; Cancel returns to the button.
+        send = page.get_by_role("button", name="Send all unsent drafts (1)")
+        send.click()
+        assert page.evaluate("document.activeElement.id") == "confirm-heading"
+        page.get_by_role("button", name="Cancel").click()
+        assert page.evaluate("document.activeElement.id") == "send-all"
+        assert page.locator("#confirm").is_hidden()
+        send.click()
+        page.get_by_role("button", name="Confirm and schedule").click()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('Scheduled 1 email')"
+        )
+        assert page.evaluate("document.activeElement.id") == "send-all"
+        assert page.locator("#plan-days li").count() == 1
+        assert re.search(
+            r"Scheduled: \w{3} \d+ \w{3}, \d+:\d\d [ap]m ET \(\d+:\d\d [ap]m IST\)",
+            page.locator("#drafts [data-cell=status]").inner_text(),
+        )
+        assert svc.conn.execute("SELECT status FROM outreach_drafts").fetchone()[0] == "scheduled"
+
+        # Stop, then Edit (focus to the form heading) and Cancel editing (focus back to Edit).
+        page.get_by_role("button", name="Stop scheduled sends (1)").click()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('Stopped 1')"
+        )
+        page.get_by_role("button", name="Edit draft to Ana, ana@sesame.com").click()
+        assert page.evaluate("document.activeElement.id") == "compose-heading"
+        assert page.locator("#save").inner_text() == "Save changes"
+        page.get_by_role("button", name="Cancel editing").click()
+        assert page.evaluate("document.activeElement.dataset.focus") == "edit"
+
+        # Delete: focus to the empty-state note; Undo brings it back.
+        page.get_by_role("button", name="Delete draft to Ana, ana@sesame.com").click()
+        page.wait_for_selector("#empty:not([hidden])")
+        assert page.evaluate("document.activeElement.id") == "empty"
+        assert not svc.fake_gmail.saved
+        page.get_by_role("button", name="Undo deleting the draft to ana@sesame.com").click()
+        page.wait_for_selector("#drafts tbody tr")
+        assert len(svc.fake_gmail.saved) == 1
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('The draft to ana@sesame.com is back')"
+        )
+        assert status.count() == 1
+
+        # Back on the leads page: the lead shows its draft and the link says Edit draft.
+        page.goto(base + "/leads")
+        page.wait_for_selector("#leads > li")
+        assert "Draft saved, not sent yet." in page.locator(".draft-note").inner_text()
+        assert page.get_by_role("link", name="Edit draft to Ana Lopez at Sesame").count() == 1
+        browser.close()

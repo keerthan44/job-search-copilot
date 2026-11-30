@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>AlleyWatch</title>
+	<atom:link href="https://www.alleywatch.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.alleywatch.com</link>
+	<description>The Pulse of New York Tech</description>
+	<lastBuildDate>Wed, 18 Nov 2026 19:40:28 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=6.9.12</generator>
+
+<image>
+	<url>https://www.alleywatch.com/wp-content/uploads/2022/11/cropped-AlleyWatch-Logo-AW-32x32.png</url>
+	<title>AlleyWatch</title>
+	<link>https://www.alleywatch.com</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>The New York Tech Daily Funding Report: 11/18/2026</title>
+		<link>https://www.alleywatch.com/2026/11/the-new-york-tech-daily-funding-report-11-18-2026/</link>
+		
+		<dc:creator><![CDATA[AlleyWatch]]></dc:creator>
+		<pubDate>Wed, 18 Nov 2026 15:07:41 +0000</pubDate>
+				<category><![CDATA[#NYCTech]]></category>
+		<category><![CDATA[AlleyTalk]]></category>
+		<category><![CDATA[NYC Startup Funding Report]]></category>
+		<category><![CDATA[Yahoo Finance Syndication]]></category>
+		<category><![CDATA[Alba Mertira]]></category>
+		<category><![CDATA[Alex Manavi]]></category>
+		<category><![CDATA[Ben Weems]]></category>
+		<category><![CDATA[Capital One Ventures]]></category>
+		<category><![CDATA[Comma Capital]]></category>
+		<category><![CDATA[Finch Legal]]></category>
+		<category><![CDATA[Gannet Capital]]></category>
+		<category><![CDATA[General Catalyst]]></category>
+		<category><![CDATA[GlassHat AI]]></category>
+		<category><![CDATA[Hanwha]]></category>
+		<category><![CDATA[Hone Health]]></category>
+		<category><![CDATA[Humbition]]></category>
+		<category><![CDATA[ID Ventures]]></category>
+		<category><![CDATA[Jonah Bolotin]]></category>
+		<category><![CDATA[Kinship Ventures]]></category>
+		<category><![CDATA[MarcyPen Capital Partners]]></category>
+		<category><![CDATA[Maria Limcaoco]]></category>
+		<category><![CDATA[Paul Stacek]]></category>
+		<category><![CDATA[Pentland Ventures]]></category>
+		<category><![CDATA[Positive Sum]]></category>
+		<category><![CDATA[Saad Alam]]></category>
+		<category><![CDATA[Speakeasy]]></category>
+		<category><![CDATA[Tamas An]]></category>
+		<category><![CDATA[Viraj Bindra]]></category>
+		<category><![CDATA[VMG Technology]]></category>
+		<category><![CDATA[Yamaha Music Innovations Fund]]></category>
+		<guid isPermaLink="false">https://alleywatch.com/?p=168020</guid>
+
+					<description><![CDATA[The latest venture capital, seed, pre-seed, and angel deals for NYC startups for 11/18/2026 featuring funding details for Finch Legal, Hone Health, and much more.]]></description>
+										<content:encoded><![CDATA[<div class="funding-roundup" style="font-family: system-ui, -apple-system, sans-serif;">
+<div class="intro" style="margin-bottom: 2rem; padding: 1rem; background: #f8f9fa; border-radius: 6px;">
+<p style="font-size: 1.2rem; line-height: 1.6; margin: 0;">The latest venture capital, seed, pre-seed, and angel deals for NYC startups for 11/18/2026 featuring funding details for <strong>Finch Legal</strong>, <strong>Hone Health</strong>, and much more. This page will be updated throughout the day to reflect any new fundings.</p>
+</div>
+<hr />
+<div class="funding-item" style="margin-bottom: 1.5rem;">
+<h3 style="color: #2b3035; margin-bottom: 1rem; font-size: 1.5rem;">Finch Legal &#8211; $65.5M</h3>
+<p style="line-height: 1.6; margin-bottom: 0.5rem;"><span class="aw-industry-tag" style="background: #2b3035; color: #fff; padding: 3px 8px; font-size: 0.75rem; font-weight: bold; margin-right: 5px; text-transform: uppercase;">LegalTech</span></p>
+<p style="line-height: 1.6;"><strong><a href="https://funding.alleywatch.com/companies/finch-legal">Finch Legal</a></strong>, an AI platform that handles pre-litigation work for personal injury law firms, has raised $65.5M in funding according to a recent SEC filing. The filing indicates that the total offering is for $85M and there were twenty-nine investors in this close. Founded by <strong>Viraj Bindra</strong> and <strong>Ben Weems</strong> in 2024, Finch Legal has now raised a total of $89.2M in reported equity funding.</p>
+</div>
+<hr />
+<div class="funding-item" style="margin-bottom: 1.5rem;">
+<h3 style="color: #2b3035; margin-bottom: 1rem; font-size: 1.5rem;">Hone Health &#8211; $28M</h3>
+<p style="line-height: 1.6; margin-bottom: 0.5rem;"><span class="aw-industry-tag" style="background: #2b3035; color: #fff; padding: 3px 8px; font-size: 0.75rem; font-weight: bold; margin-right: 5px; text-transform: uppercase;">HealthTech</span></p>
+<p style="line-height: 1.6;"><strong><a href="https://funding.alleywatch.com/companies/hone-health">Hone Health</a></strong>, a physician-led longevity platform that offers biomarker testing, hormone therapy, and personalized care plans, has raised $28M in Series A extension funding led by <strong>MarcyPen Capital Partners</strong> with participation from <strong>Pentland Ventures</strong>, <strong>Kinship Ventures</strong>, <strong>Hanwha</strong>, <strong>Gannet Capital</strong>, <strong>humbition</strong>, <strong>Comma Capital</strong>, <strong>ID Ventures</strong>, and <strong>General Catalyst</strong>. Founded by <strong>Saad Alam</strong> and <strong>Alba Mertira</strong> in 2018, Hone Health has now raised a total of $65M in reported equity funding.</p>
+</div>
+<hr />
+<div class="aw-sponsored-promo" style="background: linear-gradient(to right, #f0f9ff, #e0f2fe); border-left: 4px solid #3b82f6; margin: 20px 0; padding: 20px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+<p><a href="https://ads.alleywatch.com/?utm_source=alleywatch&amp;utm_medium=popup&amp;utm_campaign=advertising_2027&amp;utm_content=v3"><img decoding="async" style="width: 100%; height: auto; margin-bottom: 12px;" src="https://alleywatch.com/wp-content/uploads/2026/11/alleywatch-advertising-popup-2027_v3.jpg" alt="Advertise on AlleyWatch" /></a></p>
+<div style="font-size: 1.1em; color: #1e40af; margin-bottom: 8px;"><strong><em>YOUR BRAND. NYC TECH.</em></strong></div>
+<p><strong><em>AlleyWatch puts your message in front of the investors, operators, and entrepreneurs driving NY&#8217;s innovation economy. <a style="color: #2563eb; font-weight: bold;" href="https://ads.alleywatch.com/?utm_source=alleywatch&amp;utm_medium=popup&amp;utm_campaign=advertising_2027&amp;utm_content=v3">Advertise today →</a></em></strong></p>
+</div>
+<hr />
+<div class="funding-item" style="margin-bottom: 1.5rem;">
+<p><a href="https://alleywatch.com/2026/11/speakeasy-live-experience-software-ticketing-reservations-payments-hospitality-guest-crm-alex-manavi/"><img decoding="async" style="width: 100%; height: auto; margin-bottom: 1rem;" src="https://alleywatch.com/wp-content/uploads/2026/11/speakeasy_live-experience-software-ticketing-reservations-payments-hospitality-guest-crm_funding.jpg" alt="Speakeasy Raises $18.8M to Unify Ticketing, Reservations, and Payments for Live Experiences" /></a></p>
+<h3 style="color: #2b3035; margin-bottom: 1rem; font-size: 1.5rem;">Speakeasy &#8211; $18.8M</h3>
+<p style="line-height: 1.6; margin-bottom: 0.5rem;"><span class="aw-industry-tag" style="background: #2b3035; color: #fff; padding: 3px 8px; font-size: 0.75rem; font-weight: bold; margin-right: 5px; text-transform: uppercase;">Entertainment</span></p>
+<p style="line-height: 1.6;"><strong><a href="https://funding.alleywatch.com/companies/speakeasy">Speakeasy</a></strong>, a software platform that unifies ticketing, reservations, payments, and guest data for live experience and hospitality brands, has raised $18.8M in Series A funding led by <strong>VMG Technology</strong> with participation from <strong>Capital One Ventures</strong>, <strong>Positive Sum</strong>, and <strong>Yamaha Music Innovations Fund</strong>. Founded by <strong>Alex Manavi</strong>, <strong>Tamas An</strong>, and <strong>Paul Stacek</strong> in 2023, Speakeasy has now raised a total of $27M in reported equity funding.</p>
+<p style="line-height: 1.6;"><em>AlleyWatch broke the news in an exclusive covering the round and much more &#8211; <a href="https://alleywatch.com/2026/11/speakeasy-live-experience-software-ticketing-reservations-payments-hospitality-guest-crm-alex-manavi/">Speakeasy Raises $18.8M to Unify Ticketing, Reservations, and Payments for Live Experiences</a></em></p>
+</div>
+<hr />
+<div class="funding-item" style="margin-bottom: 1.5rem;">
+<h3 style="color: #2b3035; margin-bottom: 1rem; font-size: 1.5rem;">GlassHat AI &#8211; $4M</h3>
+<p style="line-height: 1.6; margin-bottom: 0.5rem;"><span class="aw-industry-tag" style="background: #2b3035; color: #fff; padding: 3px 8px; font-size: 0.75rem; font-weight: bold; margin-right: 5px; text-transform: uppercase;">HealthTech</span></p>
+<p style="line-height: 1.6;"><strong><a href="https://funding.alleywatch.com/companies/glasshat-ai">GlassHat AI</a></strong>, an AI platform that automates claims and payment workflows for health systems and insurers, has raised $4M in funding according to a recent SEC filing. The filing indicates that there were four investors in this round. GlassHat AI was founded by <strong>Jonah Bolotin</strong> and <strong>Maria Limcaoco</strong>.</p>
+</div>
+<hr />
+<div class="aw-sponsored-promo newsletter-signup" style="text-align: center; margin: 2rem 0; padding: 2rem; background: #f8f9fa; border-radius: 8px;">
+<p><a href="https://email.alleywatch.com"><img loading="lazy" decoding="async" class="aligncenter wp-image-146097 size-full" src="https://alleywatch.com/wp-content/uploads/2022/11/NYC-Tech-Daily-Email-must-read-alleywatch.jpeg" alt="NYC Tech Daily Email" width="800" height="419" srcset="https://www.alleywatch.com/wp-content/uploads/2022/11/NYC-Tech-Daily-Email-must-read-alleywatch.jpeg 800w, https://www.alleywatch.com/wp-content/uploads/2022/11/NYC-Tech-Daily-Email-must-read-alleywatch-300x157.jpeg 300w, https://www.alleywatch.com/wp-content/uploads/2022/11/NYC-Tech-Daily-Email-must-read-alleywatch-768x402.jpeg 768w, https://www.alleywatch.com/wp-content/uploads/2022/11/NYC-Tech-Daily-Email-must-read-alleywatch-750x393.jpeg 750w" sizes="auto, (max-width: 800px) 100vw, 800px" /></a></p>
+<h3 style="color: #2b3035; margin: 1rem 0;">You are seconds away from signing up for the hottest list in NYC Tech!</h3>
+<p><a style="display: inline-block; padding: 0.5rem 1rem; background: #00B0F0; color: white; text-decoration: none; border-radius: 4px;" href="https://email.alleywatch.com">Sign up today</a></p>
+</div>
+</div>
+]]></content:encoded>
+					
+		
+		
+			</item>
+</channel>
+</rss>

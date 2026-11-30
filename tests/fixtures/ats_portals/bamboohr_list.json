@@ -1,0 +1,87 @@
+{
+ "meta": {
+  "totalCount": 4
+ },
+ "result": [
+  {
+   "id": "173",
+   "jobOpeningName": "Channel Sales Coordinator",
+   "departmentId": "18725",
+   "departmentLabel": "Construction & Channel Sales",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": "Toronto",
+    "state": "Ontario"
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "2"
+  },
+  {
+   "id": "168",
+   "jobOpeningName": "Field Technician Support",
+   "departmentId": "18551",
+   "departmentLabel": "Operations",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": "Canada",
+    "state": "British Columbia",
+    "province": null,
+    "city": "Vancouver"
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "177",
+   "jobOpeningName": "Systems Analyst - Technical Support",
+   "departmentId": "18551",
+   "departmentLabel": "Operations",
+   "employmentStatusLabel": "Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": "Canada",
+    "state": "Ontario",
+    "province": null,
+    "city": "Ottawa, Toronto or Vancouver"
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "35",
+   "jobOpeningName": "Software Quality Assurance Engineer",
+   "departmentId": null,
+   "departmentLabel": null,
+   "employmentStatusLabel": "Contractor / Full-Time",
+   "employmentType": null,
+   "location": {
+    "city": "Asuncion",
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "0"
+  }
+ ]
+}

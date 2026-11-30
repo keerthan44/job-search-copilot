@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- LinkedIn's newer /jobs/search-results/ layout, trimmed from a real page (Oct 2026). -->
+<html><head><title>Software Engineer, remote | LinkedIn</title></head>
+<body><main>
+<div><button aria-label="Easy Apply filter.">Easy Apply</button><div role="radio" aria-label="Filter by Easy Apply" aria-checked="false"><input type="checkbox" id="ea"><label for="ea">Easy Apply</label></div></div>
+<div style="height:300px;overflow-y:auto">
+<div role="button" tabindex="0" componentkey="job-card-component-ref-4483526697"><div componentkey="job-card-component-ref-4483526697"><div><figure aria-hidden="true"><img alt=""></figure><div><div><div><div><div data-display-contents="true"><p><span></span><span aria-hidden="true">Software Engineer</span></p></div><div><p>Prompt.io</p></div><p>United States (Remote)<!-- --></p></div></div><div><button type="button" aria-label="Dismiss Software Engineer job"></button></div></div><div><div><div><p><span>401(k) benefit</span></p></div></div><div><p><span>Posted 4 days ago</span></p><p> · </p><div><p>Easy Apply</p></div></div></div></div></div></div></div>
+<hr role="presentation">
+<div role="button" tabindex="0" componentkey="job-card-component-ref-4481167764"><div componentkey="job-card-component-ref-4481167764"><div><div><div><div><div><div data-display-contents="true"><p><span></span><span aria-hidden="true">Backend Engineer with verification</span></p></div><div><p>Droisys</p></div><p>United States (Remote)</p></div></div></div><div><div><p><span>$180K/yr - $230K/yr</span></p></div><div><p><span>Viewed</span></p></div></div></div></div></div></div>
+<hr role="presentation">
+<div role="button" tabindex="0" componentkey="job-card-component-ref-4479735123"><div componentkey="job-card-component-ref-4479735123"><div><div><div><div><div><div data-display-contents="true"><p><span></span><span aria-hidden="true">Full Stack Engineer</span></p></div><div><p>Acme</p></div><p>Austin, TX (Hybrid)</p></div></div></div><div><div><p><span>Easy Apply</span></p></div></div></div></div></div></div>
+<hr role="presentation">
+<div role="button" tabindex="0" componentkey="job-card-component-ref-4477156603"><div componentkey="job-card-component-ref-4477156603"><div><div><div><div><div><div data-display-contents="true"><p><span></span><span aria-hidden="true">LLM Engineer</span></p></div><div><p>Vapi</p></div><p>United States (Remote)</p></div></div></div><div><div><p><span>Applied</span></p></div></div></div></div></div></div>
+<div style="height:600px"></div>
+</div>
+<section id="pane"></section></main>
+<script>
+// Stands in for LinkedIn: selecting a card puts its id in the URL, then fills the details pane.
+const PANES = {
+  "4483526697": '<button aria-label="Easy Apply to Software Engineer at Prompt.io">Easy Apply</button>',
+  "4481167764": '<p>About us: <a href="https://www.linkedin.com/safety/go/?url=http%3A%2F%2FDroisys%2Eai&urlhash=y">Droisys.ai</a></p><a aria-label="Apply on company website" href="https://www.linkedin.com/safety/go/?url=https%3A%2F%2Fjobs%2Eashbyhq%2Ecom%2Fdroisys%2Fabc%2Fapplication&urlhash=x">Apply</a>',
+  "4477156603": '<div class="jobs-apply-button--top-card"><button role="link" aria-label="Apply to LLM Engineer on company website" id="jobs-apply-button-id" class="jobs-apply-button"><span>Apply</span></button></div>',
+  "4479735123": '<p>More at <a aria-label="Open http://Acme.ai" href="https://www.linkedin.com/safety/go/?url=http%3A%2F%2FAcme%2Eai&urlhash=z">Acme.ai</a></p>',
+};
+document.addEventListener("click", (e) => {
+  const card = e.target.closest('[role="button"][componentkey]');
+  if (!card) return;
+  const id = card.getAttribute("componentkey").replace("job-card-component-ref-", "");
+  history.replaceState(null, "", "?currentJobId=" + id);
+  setTimeout(() => { document.getElementById("pane").innerHTML = PANES[id] || "<p>No longer accepting applications</p>"; }, 300);
+});
+</script>
+<!-- All filters, as the live page has it (16-Nov snapshot): an <aside> headed "Jobs filters" with a
+     Close button, checkboxes named only by aria-label (the text is a sibling <p>), and "Show results"
+     as a link. Escape does not close it. -->
+<button id="all-filters" type="button" aria-label="Show all filters. Clicking this button displays all available filter options.">All filters</button>
+<aside id="filters-panel" aria-hidden="false" tabindex="-1" hidden>
+  <h2>Jobs filters</h2><button id="filters-close" aria-label="Close"><svg aria-hidden="true"></svg></button>
+  <h2>Date posted</h2>
+  <div><div><div><input id="few" type="checkbox" aria-label="Under 10 applicants"><label for="few"></label></div></div><div><p>Under 10 applicants</p></div></div>
+  <h2>Employment type</h2>
+  <div><div><div><input id="jt-full" type="checkbox" aria-label="Full-time"><label for="jt-full"></label></div></div><div><p>Full-time</p></div></div>
+  <div><div><div><input id="jt-contract" type="checkbox" aria-label="Contract"><label for="jt-contract"></label></div></div><div><p>Contract</p></div></div>
+  <button type="button">Reset</button>
+  <a id="show-results" href="#">Show results</a>
+</aside>
+<!-- A card's job type can say Contract too: it must not be taken for the filter. -->
+<p><span id="card-contract">Contract</span></p>
+<script>
+  globalThis.filterEvents = [];
+  document.getElementById("all-filters").addEventListener("mousemove", () => filterEvents.push("move:all-filters"));
+  document.getElementById("all-filters").addEventListener("click", () => { filterEvents.push("click:all-filters"); document.getElementById("filters-panel").hidden = false; });
+  document.getElementById("few").addEventListener("click", () => filterEvents.push("click:few"));
+  document.getElementById("jt-contract").addEventListener("click", () => filterEvents.push("click:contract"));
+  document.getElementById("card-contract").addEventListener("click", () => filterEvents.push("click:card-contract"));
+  document.getElementById("filters-close").addEventListener("click", () => { filterEvents.push("click:close"); document.getElementById("filters-panel").hidden = true; });
+  document.getElementById("show-results").addEventListener("click", (e) => {
+    e.preventDefault();
+    filterEvents.push("click:show-results");
+    document.getElementById("filters-panel").hidden = true;
+    history.replaceState(null, "", location.pathname + location.search.replace(/[?&]start=\d+/, "") + (location.search.includes("f_EA") ? "" : (location.search ? "&" : "?") + "f_EA=true"));
+  });
+</script>
+</body></html>

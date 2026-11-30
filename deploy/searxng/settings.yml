@@ -1,0 +1,38 @@
+# SearXNG for local use only: JSON results on, no rate limiter (only this machine calls it).
+# Engines checked Nov 2026 with a company-funding query: DuckDuckGo and Yahoo gave the right pages;
+# Bing gave unrelated local results, Brave broken relative URLs, Google and Qwant refused.
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - yahoo
+      # DuckDuckGo alone showed a captcha after ~3 quick searches, and every search came back empty.
+      - brave
+      - bing
+      - mojeek
+
+general:
+  instance_name: jobsearch
+
+server:
+  limiter: false
+  image_proxy: false
+  # secret_key comes from SEARXNG_SECRET (docker-compose.yml)
+
+search:
+  safe_search: 0
+  default_lang: en
+  formats:
+    - html
+    - json
+
+# Google and Qwant refused every search from here (access denied), so they're left out.
+# SearXNG ships these off (disabled/inactive); keep_only alone doesn't switch them on.
+engines:
+  - name: bing
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: mojeek
+    disabled: false
+    inactive: false

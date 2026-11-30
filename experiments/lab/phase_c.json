@@ -1,0 +1,20 @@
+[
+ {
+  "model": "qwen3-vl:4b-instruct",
+  "schema": "DECIDE_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "C1_q4_site",
+  "prompt": "decide_site"
+ },
+ {
+  "model": "qwen3-vl:4b-instruct",
+  "schema": "CHECK_SCHEMA",
+  "shortlist": true,
+  "html_mode": "text",
+  "html": 6000,
+  "name": "C2_q4_checklist",
+  "prompt": "check"
+ }
+]

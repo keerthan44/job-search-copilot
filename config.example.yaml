@@ -1,0 +1,280 @@
+# Copy to config.yaml and fill in. config.yaml is gitignored.
+
+sheet:
+  spreadsheet_id: YOUR_SHEET_ID
+  gid: 215074474            # the tab id from the sheet URL (#gid=...)
+  header_row: 1
+  date_format: "%d-%b-%Y"     # how Date and Last Updated are written, e.g. 24-Oct-2026
+  # Map tool fields -> your header names. Headers not found in the sheet are
+  # appended as new columns. Map a field to null to keep it out of the sheet.
+  column_map:
+    applied_at: Date
+    company: Company
+    role: Role
+    platform: Platform
+    status: Status
+    job_url: Link
+    last_updated: Last Updated
+    tracker_id: Tracker ID
+    # Per kind of email (confirmation, assessment, interview, offer, rejection) there is a
+    # date column and a clickable link column, e.g. dates_confirmation: Confirmation Date,
+    # emails_confirmation: Confirmation Email. Rename them here like any other column.
+
+gmail:
+  poll_minutes: 60
+  slack_channel: "#jobs-email"  # email sync updates + nightly pipeline numbers; create it and /invite the bot (unset: main channel)
+  account_index: 0          # the N in mail.google.com/mail/u/N if you use several Google accounts
+  first_run_days: 14
+  # Every received email is read (companies also write from their own domains or Gmail);
+  # the local LLM decides which ones are about your applications.
+  query: -in:sent -in:chats -in:drafts
+
+llm:
+  model: qwen2.5:7b-instruct   # faster fallback: qwen2.5:3b
+  host: http://127.0.0.1:11434
+  timeout_seconds: 300   # one Qwen call longer than this is dropped (a reply that never ended held a run 38 min)
+  min_gap_seconds: 2     # rate limit: at least this long between the starts of two Qwen calls
+  # The model above also shortlists which applications an email could be about. A decision model
+  # (e.g. tev1:0.8b, Ollama >= 0.35) can do that instead; in testing it missed 7 of 67, so it's off.
+  decision_model:
+
+matcher:
+  min_score: 85
+
+server:
+  host: 127.0.0.1
+  port: 8765
+
+slack:
+  channel: "#jobs"    # bot must be invited to this channel
+  daily_summary_hour_ist: 21
+
+benchmark:
+  max_gb: 12   # every Claude / Ollama call is kept in data/benchmark to test open models against; oldest days go past this
+
+workday:
+  slack_channel: "#jobs_workday"  # Workday submitted / stuck notes; create it and /invite the bot
+
+timezone: Asia/Kolkata
+db_path: jobsearch.db
+
+# Phase 2: answering application questions (all optional; these are the defaults).
+claude:
+  accounts: [work, apply]   # claude -p runs as the first account, then the next when it hits its limit
+                            # (e.g. work = ~/.claude, apply = ~/.claude-<name>); Qwen when all are out
+
+answers:
+  qa_tab: Questions and Answer       # your default answers; Slack answers and "Add to Q&A" are appended here
+  # resume: ../resume.txt
+  # cover_letter_pdf: ../cover_letter.pdf
+  # cover_letter_txt: ../cover_letter.txt
+  # journeys: ../jobs
+  # claude_model: sonnet             # default: Claude Code's default model. Claude writes every answer;
+  #                                  # the Q&A rows are its examples, not pasted as they are.
+  # qwen_fallback: true              # when Claude fails (usage limit, out of tokens), the local Qwen (llm: model)
+  #                                  # answers section by section: one small call per resume entry, job description
+  #                                  # and matching journey-note chunk, then one call per question. Weaker: the form
+  #                                  # marks its answers "Filled by Qwen", and Slack says when it takes over.
+  # claude_retry_minutes: 30         # after a failure, Claude is left alone this long
+  # lookup: true                     # pick the closest Q&A examples and the matching journey-note excerpts (by meaning
+  #                                  # and by words) and paste only those: one Claude turn, ~17k tokens a form instead of
+  #                                  # ~130k when Claude browsed the notes itself. false: the old way.
+  # embed_model: qwen3-embedding:0.6b  # the local embedding model for the lookup (ollama pull it once)
+  # region_facts:                    # answers that depend on where the ROLE is based (not the company); each key
+  #   india: "- Expected compensation: <amount> INR a year."      # overrides the default in answers.py
+  #   us: "- Expected compensation: <amount> USD a year."
+  #   any: "- Current CTC: <amount>.\n- Notice period: <days> days.\n- Remote only."
+
+# A job page with no form yet (a posting with an Apply button): Claude gets its HTML and a
+# screenshot and picks what to click to open the form. It never submits.
+# pilot:
+#   backend: local                 # claude (default) or local: the fine-tuned Qwen3-VL-4B (jobsearch/pilot_model.py)
+#   claude_model: haiku            # default: answers.claude_model
+#   local_python: /var/tmp/jobsearch-pilot-venv/bin/python   # the venv with Unsloth + CUDA torch
+#   local_lora: data/benchmark/ft_all/lora                   # relative to the project
+#   idle_minutes: 15               # the model process exits after this long unused; while it's up it has the GPU
+#                                  # and every Ollama call runs on the CPU (jobsearch/gpu.py)
+
+# Phase 2: the LinkedIn runner (Start/Stop in the extension popup).
+# It searches what you type in the popup (one search per line); these are the defaults until you do.
+# Every search is United States + Remote, newest first: posted in the last 24 hours first, then any date
+# once those run out (runner.js STAGES).
+runner:
+  searches: [voice AI engineer, conversational AI engineer, backend engineer, full stack engineer,
+             applied AI engineer, LLM engineer]
+  burst: [3, 7]              # jobs per burst
+  gap_seconds: [30, 60]      # between jobs in a burst, after each form is filled
+  break_minutes: [5, 15]     # between bursts
+  daily_cap: 300
+  skip_workplace: [On-site, Hybrid]
+  easy_apply: fill           # fill: apply inline in the search tab, submitting only all-Claude answers (else save the draft); slack: post them to apply by hand
+  easy_apply_daily_cap: 30   # automatic Easy Apply submits a day
+  max_fill_windows: 5        # jobs filling at once, each in its own window, before moving to the Jobs group
+  max_open_jobs: 30          # job tabs open at once (filling or waiting for Submit), LinkedIn + ATS; at the cap nothing opens and Slack is told once (RAM ran out)
+
+# Cold outreach emails: the separate Outreach Email extension (email-extension/) and the Email Templates tab.
+email:
+  followup_days: 7           # the nightly digest lists logged emails with no reply after this many days (people with
+                             # follow-up drafts below are left out of that list)
+  my_name: Your Name   # fills {my_name} in templates
+
+# Follow-ups for first emails inserted with the Outreach popup (jobsearch/outreach.py). Qwen writes each
+# one from your follow-up templates and the thread; it's saved as a Gmail DRAFT for you to send or delete.
+outreach:
+  enabled: true
+  slack_channel: "#outreach"  # create it and /invite the bot
+  steps: [4, 10, 15]         # business days after the first email: follow-ups 1, 2, 3 (same thread)
+  fresh_after: 38            # days after follow-up 3 (about 2 months after the first email): one new email in a new thread, then it stops
+  draft_hour: 9              # drafts are made at the first email check after this hour (local time)
+  # First emails written on 127.0.0.1:8765/outreach are sent by the server, only after you press
+  # "Send all unsent drafts": spread over this window in the founders' time zone, at most daily_cap
+  # a day, gap_minutes apart (random). Follow-ups stay drafts you send yourself.
+  send:
+    tz: America/New_York
+    start: "08:00"
+    end: "11:00"
+    daily_cap: 15
+    gap_minutes: [6, 15]
+    weekdays_only: true
+  # resume_txt: ../resume.txt   # the facts Qwen may use
+
+# Backdoor AI sends cold emails from your Gmail through the Gmail API. The tracker picks those up from
+# Sent on its own (with the email poll, or `jobs backdoor`) and counts them as the "Backdoor AI" template.
+# An email is Backdoor's when its Received header names one of these Google Cloud project numbers;
+# a sent email from an unknown project is logged as a warning with its number.
+backdoor:
+  enabled: true
+  api_projects: ["YOUR_GCP_PROJECT_NUMBER"]
+
+# Startup leads for cold outreach: `jobs leads ...`, dashboard at http://127.0.0.1:8765/leads
+# and a read-only "Leads" Sheet tab. YC companies -> YC page, company site, GitHub commit emails and
+# Qwen's own web research (SearXNG) -> Qwen scores (fit, stage, momentum) -> Sonnet's final rank.
+# A company leaves the dashboard once you email one of its addresses (it stays in the DB).
+leads:
+  enabled: false               # true: the run starts daily at run_hour (systemd jobs-leads.timer, or `jobs serve`)
+  run_hour: 2                  # local time (timezone above); keep in step with deploy/jobs-leads.timer
+  searxng_url: http://127.0.0.1:8888   # docker compose -f deploy/searxng/docker-compose.yml up -d
+  claude_model: sonnet         # the final rank
+  sonnet_batch: 5              # companies per Sonnet call (plus a few already-ranked ones for a steady scale)
+  claude_min_gap_seconds: 120  # at least this long between two Sonnet rank calls (they run alongside Qwen)
+  claude_retry_minutes: 30     # after a failed Sonnet call (e.g. a usage limit), wait this long; retried with no cap until all are ranked
+  sheet_tab: Leads
+  funding:                     # Funded US/UK startups from StrictlyVC, AlleyWatch, Tech Funding News (in the nightly run)
+    enabled: true
+    major_usd: 50000000        # "Major round": at least this much, or Series B and later, or a tier-1 lead
+    # tier1: [Sequoia, a16z, Accel, ...]   # the lead investors that make a round "major" (default list in leads/funding.py)
+  form_d:                      # SEC Form D filings (US rounds the news misses; has founders, no website)
+    enabled: true
+    daily_cap: 8               # filings a filing day that go to the panel (largest amount first)
+    user_agents:               # the SEC asks for a declared User-Agent; tried in order, the next only when refused
+      - jobsearch-funding-reader
+      # - jobsearch-funding-reader you@example.com
+  yc:
+    batches_back_years: 3      # YC batches that began in the last N years
+    hiring_only: true          # only companies YC lists as hiring
+  linkedin:
+    daily_cap: 80              # LinkedIn founder profiles opened a day (reads + follow-only visits; the runner's pacing)
+    follow_daily_cap: 20       # LinkedIn follows a day, done during those visits (never Connect or messages)
+  x:
+    daily_cap: 20              # X founder profiles a day: read the bio (read before LinkedIn). 150 got a bot check
+    follow_daily_cap: 5        # X follows a day, done during those reads
+    # pause_until: "2026-11-21"  # no X before this local date; 3 failed X reads in a row also stop X for 48 h
+# GITHUB_TOKEN in .env (a classic token with no scopes) lifts GitHub's limit from 60 to 5,000 requests an hour.
+
+# Jobs from company boards on ATS portals (Ashby, Greenhouse, Lever, Workable, SmartRecruiters,
+# Recruitee). Boards are found once (URLs already held, the Common Crawl index, paced site: searches) and
+# then read through their public APIs, many at once. Rules, then the local model's 0-10 score: 8+ is
+# queued for the runner (no bursts, as fill windows free up), 5-7 waits on /ats and in Slack. A job
+# applied to is never opened; the same job from LinkedIn and a board opens once (POST /jobs/claim).
+ats:
+  enabled: false               # true: a run starts every every_minutes under `jobs serve`, and the runner opens queued jobs
+  every_minutes: 120
+  hot_poll_hours: 4            # boards with a job that passed the rules in the last 14 days
+  cold_poll_hours: 24          # every other board
+  boards_per_run: 4000
+  concurrency: 8               # requests at once per API host (halved on a 429)
+  search_daily_cap: 300        # SearXNG searches a day (Google refuses SearXNG; DuckDuckGo shows a captcha when rushed)
+  search_every_days: 3         # a query isn't run again sooner
+  commoncrawl_every_days: 7
+  seed_sheets: []              # Google Sheets with board links (shared as "anyone with the link"; read as CSV every run)
+  # queries: ['remote "software engineer"', 'remote "voice AI"', ...]    # with site: for each portal (default list in ats/discover.py)
+  # open_queries: ['"voice AI" engineer remote careers', ...]            # without site:, for careers pages with no API
+  max_age_days: 30             # postings older than this are skipped
+  queue_min: 8                 # score for the runner's queue
+  review_min: 5                # score for the review list (below: filtered)
+  score_per_run: 300           # jobs the local model scores per run
+  daily_cap: 150               # ATS jobs the runner opens a day (separate from runner.daily_cap)
+  gap_seconds: [5, 15]         # between two ATS jobs opening (no bursts: those are for LinkedIn)
+  reopen_after_days: 3         # an opened job never applied to is queued again after this, while still listed
+  max_opens: 2
+  claude_model: sonnet         # pages with no API
+  claude_calls_per_page: 6     # at most this many Claude calls from one search hit
+  pages_per_run: 20
+  slack_channel: "#jobs_ats"   # one message per review job, with Queue / Drop buttons (invite the bot to it)
+  rules:
+    regions: [worldwide, india, us, uk]   # where a remote job may be tied to
+    prefer: [worldwide, india]           # these open first in the ATS queue; then bare "Remote"; then US / UK
+  # rules:                     # regexes, to override the defaults in ats/relevance.py
+  #   title_include: "engineer|developer|backend|full[\\s-]?stack|\\bai\\b|voice"
+  #   title_exclude: "\\b(staff|principal|lead|manager|director)\\b"   # e.g. to allow "senior"
+  #   location_ok: "..."
+  #   location_other: "..."
+  # review_only_hosts: [example.com]   # job pages with no application form: queue-level scores go to review, never
+  #                                    # opened. Adds to the built-in: news.ycombinator.com
+  # Job feeds (one module each in jobsearch/ats/feeds/), read inside the ATS run. Off until listed here.
+  # Any ATS board link in a feed job is added to the boards. A feed that meets a login or bot check posts to
+  # slack_channel once a day; a failing one waits 2, 4, 8... hours (at most its own interval) before retrying.
+  # feeds: [remoteok, himalayas, weworkremotely, hn, aidevboard, jobicy, workingnomads]
+  # feed_options:              # per feed, by name; every key is optional
+  #   remoteok:                # remoteok.com/api, every 6 h; their terms: you open (link back to) the Remote OK page
+  #     tags: [backend, python, ai]   # ?tag= lists read besides the main one ([] for the main list only)
+  #   himalayas:               # free search API, every 6 h; kept: jobs open to India (or worldwide) in hours that reach IST
+  #     queries: ["software engineer", "backend engineer", "full stack engineer", "AI engineer", "voice AI", ...]
+  #     countries: ["India"]   # one request per query and country, first 20 jobs only (robots.txt disallows ?page=)
+  #   weworkremotely:          # RSS per category, every 6 h; opened in YOUR logged-in WWR session (pilot_rules.wwr_rule);
+  #                            # signed out, its jobs aren't opened and Slack tells you once a day
+  #     categories: [remote-back-end-programming-jobs, remote-full-stack-programming-jobs, remote-programming-jobs]
+  #   aidevboard:              # aidevboard.com (AI/ML jobs only), free public API, every 6 h, ~12 requests (anonymous limit 200/h);
+  #                            # url is the company's own Ashby/Greenhouse/Lever job, so those boards get registered too
+  #     searches:              # query parameters per search; workplace=remote and posted_within_days (ats.max_age_days) are added
+  #       - {remote_scope: global}
+  #       - {location: India}
+  #       - {location: Remote, remote_scope: unknown}
+  #       - {location: Anywhere}
+  #     max_pages: 5           # pages of 50 per search
+  #   jobicy:                  # jobicy.com/api/jobs (geo=apac also returns "Anywhere"), ≤1 request/s, never at minute :00;
+  #                            # its Apply needs YOUR Jobicy sign-in in Chrome (then it leads to the employer's site)
+  #     geos: [apac]
+  #     max_pages: 5
+  #   workingnomads:           # workingnomads.com/api/exposed_jobs/ (~40 free jobs), one request every 6 h;
+  #                            # its job link redirects to the employer's apply page
+  #     categories: [Development]
+  #   hn:                      # HN "Ask HN: Who is hiring?", via the free Algolia API, every 12 h
+  #     threads: 1             # 2: the previous month's thread too
+  #     ats_posts: false       # true: also keep posts that link an ATS board as HN jobs (the board is read either way)
+  careers:                     # Companies' own careers pages (ats/careers.py), read beside scoring
+    enabled: false             # off until you switch it on
+    per_run: 60                # companies looked at in one run (leads' sites, then hosts of jobs applied to / feed jobs)
+    max_pages: 4               # pages read to find the careers page (home, its careers links, /careers, /jobs)
+    max_job_pages: 20          # job pages read for their schema.org JobPosting
+    workers: 8                 # companies at once; one request at a time per host, robots.txt obeyed
+    gap_seconds: [1.0, 2.0]    # between two requests to one host (a robots.txt Crawl-delay up to 10 s wins)
+    company_seconds: 120       # a slow site is left after this
+    jobs_days: 7               # looked at again: JobPosting jobs found
+    board_days: 90             #   a board found (polling reads it meanwhile)
+    recheck_days: 30           #   nothing found
+    blocked_days: 30           #   a 403/429 or bot check (listed in the run's stats, never worked around)
+    unsure_days: 3             #   the site didn't answer
+    messy: false               # true: careers pages with no board or JobPosting go to messy.py (Claude), within
+                               # pages_per_run, after the search hits; no Claude calls beyond that ration
+  yc:                          # YC companies' own boards (ats/yc.py), from the same public list the leads read
+    enabled: false             # off until you switch it on (~1 job passing the rules per 250 companies in the trial)
+    every_days: 1              # the list is read again, and new companies looked at, this often (after scoring)
+    per_run: 600               # companies looked at in one run (~5 requests each); a first pass of ~1,500 takes 3 runs
+    recheck_days: 30           # a company where no board was found is looked at again after this; one with a board, never
+    unsure_days: 3             # one where a portal kept erroring is looked at again after this
+    batches_back_years: 0      # 0: every batch; N: batches that began in the last N years
+    hiring_only: true          # only companies YC lists as hiring
+    guess: true                # when the company's site links no board, try slugs from its name/domain on each portal;
+                               # kept only when a job post names its domain, or its name near "Y Combinator"/"YC"
+    portals: [ashby, greenhouse, lever]   # guessed on; Workable rate-limits (429) and matched other companies by name

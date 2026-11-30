@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Voice AI Engineer | Retell AI | LinkedIn</title></head>
+<body>
+<div class="jobs-details__main-content">
+  <div class="job-details-jobs-unified-top-card__container--two-pane">
+    <h1>Voice AI Engineer</h1>
+    <div>Retell AI · San Francisco · Reposted 2 hours ago</div>
+    <span id="workplace">Remote</span> <span>Full-time</span>
+  </div>
+  <div class="jobs-description">Retell builds voice agents. Python, WebRTC.</div>
+  <button class="jobs-apply-button" id="easy">Easy Apply</button>
+</div>
+<script>
+  // A three-step Easy Apply modal: contact info, a question, then the review step.
+  const steps = [
+    `<label for="phone">Mobile phone number</label><input id="phone" required>
+     <label for="yrs">How many years of work experience do you have with Python?</label><input id="yrs" required>
+     <button id="next1">Next</button>`,
+    `<label for="why">Why are you interested in this role?</label><textarea id="why" required></textarea>
+     <button id="review">Review</button>`,
+    `<p>Review your application</p><button id="submit">Submit application</button>`,
+  ];
+  window.submitted = false;
+  window.savedDraft = false;
+  let step = 0;
+  const DISMISS = '<button aria-label="Dismiss" id="dismiss">×</button>';
+  function dlg() {
+    let d = document.querySelector('[role=dialog]');
+    if (!d) { d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.className = 'jobs-easy-apply-modal'; document.body.append(d); }
+    return d;
+  }
+  function render() {
+    dlg().innerHTML = `${DISMISS}<form onsubmit="return false">${steps[step]}</form>`;
+  }
+  // Like LinkedIn in Nov 2026: the dialog opens with only its header, and the step loads a moment later.
+  function open() {
+    dlg().innerHTML = `${DISMISS}<h2>Apply to Retell AI</h2>`;
+    setTimeout(render, 700);
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.id === 'easy') open();
+    // Like LinkedIn's 2026 dialog (20-Nov): a number box refuses "3 years" with a plain, class-less
+    // message under it and stays on the step (window.numberCheck); or Next just does nothing (window.stuck).
+    if (e.target.id === 'next1' && window.stuck) return;
+    if (e.target.id === 'next1' && window.numberCheck) {
+      const yrs = document.getElementById('yrs');
+      document.getElementById('yrs-error')?.remove();
+      if (!/^\d+$/.test(yrs.value)) {
+        yrs.setAttribute('aria-invalid', 'true');
+        yrs.insertAdjacentHTML('afterend', '<div id="yrs-error"><span>Enter a whole number between 0 and 99</span></div>');
+        return;
+      }
+    }
+    if (e.target.id === 'next1' || e.target.id === 'review') { step++; render(); }
+    if (e.target.id === 'submit') {
+      window.submitted = true;
+      dlg().innerHTML = `${DISMISS}<p>Your application was sent to Retell AI!</p><button id="done">Done</button>`;
+    }
+    // Like LinkedIn: closing a started application asks whether to save it, in a second dialog on top
+    // of the application, which stays open behind it.
+    if (e.target.id === 'dismiss') {
+      if (window.submitted) return dlg().remove();
+      const prompt = document.createElement('div');
+      prompt.setAttribute('role', 'dialog');
+      prompt.id = 'save-prompt';
+      prompt.innerHTML = `<p>Save this application?</p><button id="discard">Discard</button><button id="save">Save</button>`;
+      document.body.append(prompt);
+    }
+    const closeAll = () => document.querySelectorAll('[role=dialog]').forEach((d) => d.remove());
+    if (e.target.id === 'done') dlg().remove();
+    if (e.target.id === 'save') { window.savedDraft = true; closeAll(); }
+    if (e.target.id === 'discard') closeAll();
+  });
+</script>
+</body>
+</html>

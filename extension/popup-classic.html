@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Job Tracker</title>
+    <script src="layout.js"></script>
+    <link rel="stylesheet" href="popup-classic.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Job Tracker</h1>
+      <p id="server" class="server" role="status">Checking tracker…</p>
+      <p id="applied-today" class="today" hidden></p>
+      <button type="button" id="fill-btn" class="secondary fill" aria-describedby="fill-hint">Fill empty fields</button>
+      <p id="fill-hint" class="hint fill-hint">Fills what Simplify left empty on this page, with answers from your tracker. It never submits.</p>
+      <p id="detected" class="detected" hidden></p>
+      <form id="log-form" novalidate>
+        <div class="field">
+          <label for="company">Company <span class="hint">(required)</span></label>
+          <input id="company" name="company" type="text" autocomplete="off" required />
+          <p id="company-error" class="error" hidden>Enter the company name.</p>
+        </div>
+        <div class="field">
+          <label for="role">Role <span class="hint">(optional)</span></label>
+          <input id="role" name="role" type="text" autocomplete="off" />
+        </div>
+        <div class="field check">
+          <input id="report" name="report" type="checkbox" aria-describedby="report-hint" />
+          <label for="report">Log this for a fix</label>
+        </div>
+        <p id="report-hint" class="hint check-hint">Saves this page and your corrections for the nightly review.</p>
+        <p class="url">Page: <span id="url"></span></p>
+        <p id="linkedin" class="url" hidden>Company and role are from the LinkedIn post: <a id="linkedin-link" target="_blank" rel="noopener noreferrer"></a></p>
+        <button type="button" id="refresh-btn" class="secondary refresh">Refresh company and role</button>
+        <button type="submit" id="log-btn">Log this application</button>
+        <button type="button" id="dismiss-btn" class="secondary" hidden>Not now</button>
+        <button type="button" id="save-later-btn" class="secondary" aria-describedby="save-later-hint">Save for later</button>
+        <p id="save-later-hint" class="hint">Not applying yet? Saves this job to your Saved list. Slack reminds you each morning.</p>
+      </form>
+      <p id="status" class="status" role="status"></p>
+      <section class="runner" aria-labelledby="runner-heading">
+        <h2 id="runner-heading">Find LinkedIn jobs</h2>
+        <p id="runner-info" class="runner-info">Checking…</p>
+        <div class="field">
+          <label for="searches">What to search for</label>
+          <textarea id="searches" rows="5" spellcheck="false" aria-describedby="searches-hint"></textarea>
+          <p id="searches-hint" class="hint">One search per line. Each search looks at jobs from the last 24 hours first, then at older jobs once those run out. Newest first.</p>
+        </div>
+        <div class="field">
+          <label for="location">Location</label>
+          <select id="location">
+            <option value="United States">United States</option>
+            <option value="United Kingdom">United Kingdom</option>
+            <option value="India">India</option>
+          </select>
+        </div>
+        <fieldset class="field workplace" aria-describedby="workplace-hint">
+          <legend>Workplace</legend>
+          <p id="workplace-hint" class="hint">With none ticked, every workplace type is searched.</p>
+          <div class="check"><input type="checkbox" id="wt-remote" value="Remote" /><label for="wt-remote">Remote</label></div>
+          <div class="check"><input type="checkbox" id="wt-hybrid" value="Hybrid" /><label for="wt-hybrid">Hybrid</label></div>
+          <div class="check"><input type="checkbox" id="wt-in-person" value="In person" /><label for="wt-in-person">In person</label></div>
+        </fieldset>
+        <fieldset class="field workplace" aria-describedby="jobtype-hint">
+          <legend>Job type</legend>
+          <p id="jobtype-hint" class="hint">With it unticked, every job type is searched.</p>
+          <div class="check"><input type="checkbox" id="jt-contract" /><label for="jt-contract">Contract only</label></div>
+        </fieldset>
+        <fieldset class="field workplace" aria-describedby="mode-hint">
+          <legend>Mode</legend>
+          <p id="mode-hint" class="hint">Applies only to Easy Apply jobs. Company-site jobs are saved and opened first when you untick this. Saved jobs older than 3 days are dropped.</p>
+          <div class="check"><input type="checkbox" id="easy-only" /><label for="easy-only">Easy Apply only</label></div>
+          <p id="ats-hint" class="hint">Company-board jobs scored 8 or more open in their own windows while the runner runs. Untick to stop opening them; they stay queued.</p>
+          <div class="check"><input type="checkbox" id="ats-queue" aria-describedby="ats-hint" /><label for="ats-queue">Open ATS queue jobs</label></div>
+        </fieldset>
+        <p id="searches-status" class="hint" role="status"></p>
+        <button type="button" id="runner-btn" class="secondary" aria-describedby="runner-info" aria-disabled="true">Start finding jobs</button>
+        <fieldset class="schedule" aria-describedby="schedule-hint">
+          <legend>Start automatically</legend>
+          <p id="schedule-hint" class="hint">Chrome and the tracker need to be running at that time.</p>
+          <div class="field">
+            <label for="schedule-at">Start at</label>
+            <input id="schedule-at" type="datetime-local" aria-describedby="schedule-at-error" />
+            <p id="schedule-at-error" class="error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="schedule-jitter">Random delay, up to (minutes)</label>
+            <input id="schedule-jitter" type="number" min="0" max="120" step="1" inputmode="numeric" value="30" aria-describedby="schedule-jitter-hint schedule-jitter-error" />
+            <p id="schedule-jitter-hint" class="hint">It starts at a random time within this many minutes after the start time. 0 starts on time.</p>
+            <p id="schedule-jitter-error" class="error" hidden></p>
+          </div>
+          <div class="check"><input type="checkbox" id="schedule-daily" /><label for="schedule-daily">Repeat every day</label></div>
+          <button type="button" id="schedule-save" class="secondary">Save schedule</button>
+          <button type="button" id="schedule-clear" class="secondary" hidden>Clear schedule</button>
+          <p id="schedule-status" class="hint schedule-status" role="status"></p>
+        </fieldset>
+      </section>
+      <p class="layout-switch"><a href="popup.html" id="layout-link" data-layout="new">Switch to the new layout</a></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

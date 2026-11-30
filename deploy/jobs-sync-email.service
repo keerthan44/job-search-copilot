@@ -1,0 +1,13 @@
+[Unit]
+Description=Job tracker: read new job emails and update the sheet
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+NoNewPrivileges=yes
+PrivateTmp=yes
+Type=oneshot
+WorkingDirectory=%h/code/work/rohin/resume/job-search-automation
+ExecStart=%h/.local/bin/uv run jobs sync-email
+# Ollama can take a moment after resume; one email sync on a slow night stays well under this.
+TimeoutStartSec=45min

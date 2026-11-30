@@ -1,0 +1,34 @@
+/* Cold emails page: on top of leads.css (same tokens). */
+header p { max-width: 75ch; }
+table#drafts { min-width: 640px; }
+#drafts th, #drafts td { overflow-wrap: anywhere; }
+
+#compose, .bulk {
+  margin: 22px 0; padding: 20px 24px; border-radius: 18px; box-shadow: var(--shadow);
+  background: var(--panel); -webkit-backdrop-filter: var(--panel-blur); backdrop-filter: var(--panel-blur);
+  border: 1px solid var(--panel-border);
+}
+#compose h2, .bulk h2 { margin: 0 0 16px; font-size: 24px; letter-spacing: -.02em; scroll-margin-top: 16px; }
+.bulk h3 { margin: 16px 0 4px; font-size: 19px; scroll-margin-top: 16px; }
+#confirm { margin-top: 16px; padding: 14px 18px; border-radius: 14px; background: var(--sunk); border-left: 5px solid var(--gold); }
+#plan { margin-top: 12px; }
+.grid { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 12px; }
+.grid .field { flex: 1 1 220px; }
+.grid .field.wide { flex: 2 1 320px; }
+textarea { width: 100%; padding: 14px 16px; line-height: 1.6; resize: vertical; max-width: 80ch; display: block; }
+#body { font-size: 17px; }
+select { max-width: 100%; }
+.req { font-weight: 400; color: var(--muted); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
+#load-version { align-self: flex-start; margin-top: 4px; }
+button[aria-disabled="true"] { opacity: .75; cursor: not-allowed; }
+.error { margin: 4px 0 0; color: var(--bad-text); font-weight: 600; }
+[aria-invalid="true"] { border: 2px solid var(--bad-text); }
+.note { padding: 10px 14px; border: 1px solid currentColor; border-radius: 12px; max-width: 75ch; }
+.note.bad { background: var(--bad-bg); color: var(--bad-text); }
+#plan-days { margin: 4px 0 0; padding-left: 20px; }
+.addr { display: block; font-size: 14px; color: var(--muted); }
+#drafts tbody th { font-weight: 700; }
+.st-failed, .st-gone { color: var(--bad-text); font-weight: 600; }
+.st-sent { color: var(--ok-text); font-weight: 600; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }

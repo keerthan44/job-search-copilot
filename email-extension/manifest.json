@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Outreach Email",
+  "version": "0.3.0",
+  "description": "Inserts your cold outreach first email into Gmail and logs what you send; follow-ups become Gmail drafts. Never sends email.",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1:8765/*", "https://mail.google.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Outreach Email", "default_popup": "popup.html" }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold emails</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&display=swap">
+<link rel="stylesheet" href="/leads/static/leads.css">
+<script src="/leads/static/theme.js"></script>
+<link rel="stylesheet" href="/outreach/static/outreach.css">
+</head>
+<body>
+<a class="skip" href="#drafts-region">Skip to drafts</a>
+<header class="top">
+  <button type="button" id="theme-toggle" class="theme-toggle">Theme</button>
+  <h1>Cold emails</h1>
+  <p class="muted">Write each email here. It's saved as a Gmail draft too. Nothing is sent until you press
+    <strong>Send all unsent drafts</strong>. Then they go out on weekday mornings, US Eastern time, a few
+    minutes apart. Follow-ups stay drafts that you send yourself. <a href="/leads">Back to startup leads</a></p>
+  <p id="pause-note" class="note bad" hidden><strong>Sending is paused</strong> after 3 failed sends in a row.
+    Scheduled emails won't go out until you press Send all unsent drafts again.</p>
+</header>
+<main>
+  <form id="compose" aria-labelledby="compose-heading" novalidate>
+    <h2 id="compose-heading" tabindex="-1">New draft</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="to">To (email address) <span class="req">(required)</span></label>
+        <input type="email" id="to" name="address" required autocomplete="off" spellcheck="false"
+               autocapitalize="off" aria-describedby="to-hint">
+        <span id="to-hint" class="hint">An address from the lead, or one you found yourself.</span>
+        <p id="to-error" class="error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="first_name">Recipient first name</label>
+        <input type="text" id="first_name" name="name" autocomplete="off" aria-describedby="first_name-hint">
+        <span id="first_name-hint" class="hint">Needed if the email uses {first_name}.</span>
+        <p id="first_name-error" class="error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="company">Company</label>
+        <input type="text" id="company" name="company" list="lead-names" autocomplete="off"
+               aria-describedby="company-hint company-link">
+        <datalist id="lead-names"></datalist>
+        <span id="company-hint" class="hint">Type or pick an open lead to link this email to it: once it's sent, the
+          lead leaves the leads page. Any other name is fine if it isn't a lead. Needed if the email uses {company}.</span>
+        <span id="company-link" class="hint" aria-live="polite"></span>
+        <p id="company-error" class="error" hidden></p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="field">
+        <label for="version">Template version</label>
+        <select id="version" name="variant" aria-describedby="version-hint"></select>
+        <span id="version-hint" class="hint">Changing it replaces the email text only if you haven't edited it.</span>
+        <button type="button" id="load-version">Use this version's text</button>
+      </div>
+      <div class="field wide">
+        <label for="subject">Subject line</label>
+        <select id="subject" name="subject_pick"></select>
+        <p id="subject-error" class="error" hidden></p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="body">Email body</label>
+      <textarea id="body" name="body" rows="12" aria-describedby="body-hint"></textarea>
+      <span id="body-hint" class="hint">{first_name}, {company} and {my_name} are filled in from the fields above (any left
+        are filled in when you save).</span>
+      <p id="body-error" class="error" hidden></p>
+    </div>
+    <div class="buttons">
+      <button type="submit" id="save" class="primary">Save draft</button>
+      <button type="button" id="cancel-edit" hidden>Cancel editing</button>
+    </div>
+  </form>
+
+  <section class="bulk" aria-labelledby="bulk-heading">
+    <h2 id="bulk-heading">Send</h2>
+    <div class="buttons">
+      <button type="button" id="send-all" class="primary">Send all unsent drafts</button>
+      <button type="button" id="stop">Stop scheduled sends</button>
+    </div>
+    <section id="confirm" aria-labelledby="confirm-heading" hidden>
+      <h3 id="confirm-heading" tabindex="-1">Schedule emails?</h3>
+      <p id="confirm-text"></p>
+      <p class="muted">Every unsent draft gets a send time on weekdays, 8 to 11 am US Eastern, at most 15 a day.
+        <code>jobs serve</code> has to be running at those times. If it isn't, the missed emails move to the next
+        morning.</p>
+      <div class="buttons">
+        <button type="button" id="confirm-yes" class="primary">Confirm and schedule</button>
+        <button type="button" id="confirm-no">Cancel</button>
+      </div>
+    </section>
+    <section id="plan" aria-labelledby="plan-heading" hidden>
+      <h3 id="plan-heading">When they go out</h3>
+      <ul id="plan-days"></ul>
+    </section>
+  </section>
+
+  <div class="status-bar">
+    <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <button type="button" id="undo" hidden>Undo</button>
+  </div>
+
+  <div id="drafts-region" class="table-wrap" role="region" aria-labelledby="drafts-caption" tabindex="0">
+    <table id="drafts">
+      <caption id="drafts-caption" tabindex="-1">Your drafts and scheduled emails</caption>
+      <thead>
+        <tr>
+          <th scope="col">To</th>
+          <th scope="col">Company</th>
+          <th scope="col">Subject</th>
+          <th scope="col">Status</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="empty" class="muted" tabindex="-1" hidden>No drafts yet. Use <a href="/leads">Draft email on the leads
+    page</a>, or write one above.</p>
+</main>
+<script src="/outreach/static/outreach.js"></script>
+</body>
+</html>

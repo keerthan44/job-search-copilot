@@ -1,0 +1,28 @@
+/* Jobs from company boards: on top of leads.css (same tokens and theme). */
+header p { max-width: 80ch; }
+main, .boards, .lists-nav { max-width: 1180px; margin-inline: auto; }
+.lists-nav ul { display: flex; flex-wrap: wrap; gap: 8px 12px; list-style: none; padding: 0; margin: 18px 0 0; }
+.lists-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); font-weight: 700; text-decoration: none; }
+.lists-nav a:hover { border-color: var(--text); }
+
+section.list, .boards { margin: 28px auto; }
+section.list h2, .boards h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; scroll-margin-top: 16px; }
+section.list > p { margin: 0 0 12px; max-width: 80ch; }
+.bulk-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; }
+
+.jobs { min-width: 760px; }
+.jobs th, .jobs td { overflow-wrap: anywhere; }
+.jobs tbody th { font-weight: 700; }
+.jobs td.score { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+.jobs td.pick, .jobs th.pick { width: 44px; }
+.jobs td.pick label, .jobs th.pick label { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; margin: -10px -12px; cursor: pointer; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.row-actions button { min-height: 40px; }
+.why { max-width: 48ch; }
+.why details summary { color: var(--link); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; cursor: pointer; }
+.why details p { margin: 6px 0 0; white-space: pre-line; color: var(--text); }
+.empty { padding: 14px 16px; }
+button[aria-disabled="true"] { opacity: .75; cursor: not-allowed; }
+#boards td, #boards th { white-space: nowrap; }
+ul.stats { list-style: none; padding: 0; }

@@ -1,0 +1,135 @@
+{
+ "version": "https://jsonfeed.org/version/1.1",
+ "title": "Bluprintx",
+ "home_page_url": "https://bluprintx.teamtailor.com/jobs",
+ "feed_url": "https://bluprintx.teamtailor.com/jobs.json",
+ "items": [
+  {
+   "id": "02eb8f5c-feb1-46c0-b795-f176641d9f40",
+   "title": "Data 360 Consultant (Salesforce)",
+   "url": "https://bluprintx.teamtailor.com/jobs/8690694-data-360-consultant-salesforce",
+   "date_published": "2026-11-09T12:54:55+00:00",
+   "content_html": "<p><strong>Bluprintx (BPX) is a global, AI-powered consultancy built to design and deliver the intelligent front office for CMO and CRO executives. We are private equity-backed and scaling fast, with 300 active customers across 10 countries and more than 1,750 implementations. We connect people, technology, and AI to turn fragmentation into performance, partnering with global leaders to modernize how marketing, CRM, content, AI &amp; Data connect. At BPX, we hire operators and specialists who thrive at the intersection of commercial strategy and technical execution.</strong></p><p>We help the world's most ambitious companies, including Uber Eats, BNY, and Xerox, untangle the operational complexity that slows enterprise growth. As a Gold Adobe Solution Partner and Salesforce Summit Partner, we deliver strategy and implementation across the full front office. Our proprietary methodology builds sustainable enabled ecosystems that maximize ROI and accelerate speed to market. By embedding AI into commercial workflows, we help clients move faster and stay ahead.</p><p>You'll build the Salesforce Data 360 foundation that our clients' personalisation, marketing automation and Agentforce programs run on. Your week moves between discovery sessions with client stakeholders, hands-on work on data streams, mapping and identity resolution, and handing trusted profiles and segments to the consultants who build on top of them. You own the outcome of your workstream and run it with limited oversight, reporting to our Data and AI Capability Lead. The seat goes beyond your own projects too: you'll shape how BPX delivers Data 360, help consultants newer to the platform get faster, and give the estimates that win the next deal.</p>",
+   "_jobposting": {
+    "@context": "http://schema.org/",
+    "@type": "JobPosting",
+    "title": "Data 360 Consultant (Salesforce)",
+    "description": "<div style=\"background-color:rgb(0, 0, 0);padding:28px 32px;border-radius:12px;margin-bottom:24px;\">",
+    "identifier": {
+     "@type": "PropertyValue",
+     "name": "Bluprintx",
+     "value": "8690694"
+    },
+    "datePosted": "2026-11-09T12:54:55+00:00",
+    "employmentType": "FULL_TIME",
+    "directApply": true,
+    "hiringOrganization": {
+     "@type": "Organization",
+     "name": "Bluprintx",
+     "sameAs": "https://bluprintx.teamtailor.com"
+    },
+    "jobLocation": [
+     {
+      "@type": "Place",
+      "address": {
+       "streetAddress": null,
+       "addressLocality": "Sydney",
+       "postalCode": null,
+       "addressCountry": "AU",
+       "addressRegion": "APAC",
+       "@type": "PostalAddress"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "079d1092-3f16-47e4-8b1c-095dcee60652",
+   "title": "Salesforce Solutions Consultant",
+   "url": "https://bluprintx.teamtailor.com/jobs/8690346-salesforce-solutions-consultant",
+   "date_published": "2026-11-09T12:17:30+00:00",
+   "content_html": "<p><strong>Bluprintx (BPX) is a global, AI-powered consultancy built to design and deliver the intelligent front office for CMO and CRO executives. We are private equity-backed and scaling fast, with 300 active customers across 10 countries and more than 1,750 implementations. We connect people, technology, and AI to turn fragmentation into performance, partnering with global leaders to modernize how marketing, CRM, content, AI &amp; Data connect. At BPX, we hire operators and specialists who thrive at the intersection of commercial strategy and technical execution.</strong></p><p>We help the world's most ambitious companies, including Uber Eats, BNY, and Xerox, untangle the operational complexity that slows enterprise growth. As a Gold Adobe Solution Partner and Salesforce Summit Partner, we deliver strategy and implementation across the full front office. Our proprietary methodology builds sustainable enabled ecosystems that maximize ROI and accelerate speed to market. By embedding AI into commercial workflows, we help clients move faster and stay ahead.</p><p>You'll be the person prospects watch when they want to see Salesforce solve their problem in a live org. In this presales seat you design, build and deliver tailored demonstrations across the Salesforce Core platform, turning what you learn in discovery into a working story inside a live org. A typical week mixes discovery calls, demo builds, RFP responses and deal strategy sessions with our Account Executives. You'll field the hard product, architecture and integration questions in the room, then work with our delivery team so what gets sold is scoped to land. It's a hands-on role for someone who would rather configure the product than talk about it, with occasional travel for customer meetings, demos and team events.</p>",
+   "_jobposting": {
+    "@context": "http://schema.org/",
+    "@type": "JobPosting",
+    "title": "Salesforce Solutions Consultant",
+    "description": "<div style=\"background-color:rgb(0, 0, 0);padding:28px 32px;border-radius:12px;margin-bottom:24px;\">",
+    "identifier": {
+     "@type": "PropertyValue",
+     "name": "Bluprintx",
+     "value": "8690346"
+    },
+    "datePosted": "2026-11-09T12:17:30+00:00",
+    "employmentType": "FULL_TIME",
+    "directApply": true,
+    "hiringOrganization": {
+     "@type": "Organization",
+     "name": "Bluprintx",
+     "sameAs": "https://bluprintx.teamtailor.com"
+    },
+    "jobLocationType": "TELECOMMUTE",
+    "applicantLocationRequirements": {
+     "@type": "Country",
+     "name": "United Kingdom"
+    },
+    "jobLocation": [
+     {
+      "@type": "Place",
+      "address": {
+       "streetAddress": null,
+       "addressLocality": "Washington",
+       "postalCode": null,
+       "addressCountry": "US",
+       "addressRegion": "North America",
+       "@type": "PostalAddress"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "d19e693a-67ab-44fc-9d88-af94f7da5ef7",
+   "title": "Forward Deployed Engineer",
+   "url": "https://bluprintx.teamtailor.com/jobs/8638470-forward-deployed-engineer",
+   "date_published": "2026-10-29T15:51:43+00:00",
+   "content_html": "<p>Bluprintx (BPX) is a global, AI-powered consultancy built to design and deliver the intelligent front office for CMO and CRO executives. We are private equity-backed and scaling fast, with 300 active customers across 10 countries and more than 1,750 implementations. We connect people, technology, and AI to turn fragmentation into performance, partnering with global leaders to modernize how marketing, CRM, content, AI &amp; Data connect. At BPX, we hire operators and specialists who thrive at the intersection of commercial strategy and technical execution.</p><p>We help the world's most ambitious companies, including Uber Eats, BNY, and Xerox, untangle the operational complexity that slows enterprise growth. As a Gold Adobe Solution Partner and Salesforce Summit Partner, we deliver strategy and implementation across the full front office. Our proprietary methodology builds sustainable enabled ecosystems that maximize ROI and accelerate speed to market. By embedding AI into commercial workflows, we help clients move faster and stay ahead.</p><p>This role has two halves of equal weight: helping win the work, and delivering it embedded inside the client's business. On live pursuits, you'll work alongside our sellers, running discovery with client operators and executives, building proofs of concept on the client's own data, and scoping what delivery will really take. On won work, you'll be embedded within our most critical clients, working inside their team, their systems and their data, as the connection between what the client needs and the full expertise of the BPX team. You'll deploy BPX capabilities across marketing, content, CRM and data, with AI and agentic workflows behind them, in quick iterations: a first release live in weeks, then improved with each cycle, until the client depends on it daily. This is a role that rewards judgement as much as skill: knowing what is worth deploying, and saying no to what will not pay back.</p>",
+   "_jobposting": {
+    "@context": "http://schema.org/",
+    "@type": "JobPosting",
+    "title": "Forward Deployed Engineer",
+    "description": "<div style=\"background-color:rgb(0, 0, 0);padding:28px 32px;border-radius:12px;margin-bottom:24px;\">",
+    "identifier": {
+     "@type": "PropertyValue",
+     "name": "Bluprintx",
+     "value": "8638470"
+    },
+    "datePosted": "2026-10-29T15:51:43+00:00",
+    "employmentType": "FULL_TIME",
+    "directApply": true,
+    "hiringOrganization": {
+     "@type": "Organization",
+     "name": "Bluprintx",
+     "sameAs": "https://bluprintx.teamtailor.com"
+    },
+    "jobLocationType": "TELECOMMUTE",
+    "applicantLocationRequirements": {
+     "@type": "Country",
+     "name": "United Kingdom"
+    },
+    "jobLocation": [
+     {
+      "@type": "Place",
+      "address": {
+       "streetAddress": null,
+       "addressLocality": "London",
+       "postalCode": null,
+       "addressCountry": "GB",
+       "addressRegion": "EMEA",
+       "@type": "PostalAddress"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

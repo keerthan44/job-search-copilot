@@ -1,0 +1,15 @@
+[Unit]
+Description=Job tracker: the daily leads run (YC list, funding news, SEC Form D, research, rank)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+NoNewPrivileges=yes
+PrivateTmp=yes
+Type=oneshot
+WorkingDirectory=%h/code/work/rohin/resume/job-search-automation
+# Does nothing if today's run is done or `jobs serve` is already running it.
+ExecStart=%h/.local/bin/uv run jobs leads nightly
+# A full run can take many hours of Qwen on the GPU.
+TimeoutStartSec=20h
+KillSignal=SIGTERM

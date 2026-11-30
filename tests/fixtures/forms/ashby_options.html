@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Trimmed from jobs.ashbyhq.com (Runpod, 28-Oct-2026): each radio and checkbox sits in a 30px
+     grid box, with its label beside it rather than around it. -->
+<html><head><meta charset="utf-8"><style>
+  form { width: 600px } .box { display: grid; width: 30px; height: 30px } .option { display: flex; align-items: center }
+</style></head><body><form>
+  <div><label for="name">Name</label><input id="name"></div>
+  <div><label for="why">Why Runpod?</label><textarea id="why"></textarea></div>
+  <fieldset><label>Veteran Status</label>
+    <div class="option"><span class="box"><input type="radio" id="v0" name="vet"></span><label for="v0">I am a protected veteran</label></div>
+    <div class="option"><span class="box"><input type="radio" id="v1" name="vet"></span><label for="v1">I am not a protected veteran</label></div>
+  </fieldset>
+  <div><label>Do you agree to be contacted about jobs?</label>
+    <div class="option"><span class="box"><input type="checkbox" id="agree" name="agree"></span><label for="agree">I agree</label></div>
+  </div>
+  <div><label for="city">City</label><input id="city"></div>
+</form></body></html>

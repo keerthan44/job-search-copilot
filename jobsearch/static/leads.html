@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Startup leads</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&display=swap">
+<link rel="stylesheet" href="/leads/static/leads.css">
+<script src="/leads/static/theme.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ring-hi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ea580c"/><stop offset="1" stop-color="#db2777"/></linearGradient>
+    <linearGradient id="ring-mid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#a21caf"/></linearGradient>
+  </defs>
+</svg>
+<a class="skip" href="#leads-heading">Skip to the leads</a>
+<header class="top">
+  <button type="button" id="theme-toggle" class="theme-toggle">Theme</button>
+  <div>
+    <h1>Startup leads</h1>
+    <p class="muted">YC companies worth writing to, best match first. A company leaves this list once you email it.
+      <a href="/outreach">Your cold emails</a></p>
+  </div>
+  <div class="progress">
+    <p id="progress-text">Loading…</p>
+    <div class="bar" aria-hidden="true"><span id="progress-bar" style="width:0"></span></div>
+    <dl id="totals" class="stats" aria-label="Totals"></dl>
+  </div>
+</header>
+<main>
+  <form id="filters" aria-labelledby="filters-heading">
+    <h2 id="filters-heading" class="sr-only">Filters</h2>
+    <div class="field">
+      <label for="f-search">Search</label>
+      <input type="search" id="f-search" name="q" autocomplete="off" aria-describedby="f-search-hint">
+      <span id="f-search-hint" class="hint">Company, founder, or words from what they do.</span>
+    </div>
+    <div class="field">
+      <label for="f-remote">Remote</label>
+      <select id="f-remote" name="remote">
+        <option value="">Any</option>
+        <option value="worldwide">Remote, open outside the US</option>
+        <option value="unstated">Remote, region not stated</option>
+        <option value="us_only">Remote, US only</option>
+        <option value="not_remote">Not remote</option>
+        <option value="no_roles">No open roles listed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-kind">Kind</label>
+      <select id="f-kind" name="kind">
+        <option value="">All</option>
+        <option value="yc">YC</option>
+        <option value="non_yc">Non-YC</option>
+        <option value="major">Major round</option>
+        <option value="news">In funding news</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-source">Source</label>
+      <select id="f-source" name="source" aria-describedby="f-source-hint">
+        <option value="">All</option>
+        <option value="yc">YC list</option>
+        <option value="strictlyvc">StrictlyVC</option>
+        <option value="alleywatch">AlleyWatch</option>
+        <option value="tfn">Tech Funding News</option>
+        <option value="form_d">SEC Form D</option>
+      </select>
+      <span id="f-source-hint" class="hint">Number of open leads in brackets. A lead can come from more than one.</span>
+    </div>
+    <div class="field">
+      <label for="f-sort">Sort by</label>
+      <select id="f-sort" name="sort">
+        <option value="score">Final score</option>
+        <option value="fit">Tech + domain fit</option>
+        <option value="stage">Stage + funding recency</option>
+        <option value="momentum">Reachability + momentum</option>
+        <option value="oss">Open-source way in</option>
+        <option value="batch">Newest batch</option>
+      </select>
+    </div>
+    <div class="field narrow">
+      <label for="f-min">Minimum score</label>
+      <input type="number" id="f-min" name="min" min="0" max="100" step="5" value="0" inputmode="numeric"
+             aria-describedby="f-min-hint">
+      <span id="f-min-hint" class="hint">0 to 100. Above 0 hides unranked ones.</span>
+    </div>
+    <div class="checks">
+      <div class="field check">
+        <input type="checkbox" id="f-email" name="email">
+        <label for="f-email">Has an email</label>
+      </div>
+      <div class="field check">
+        <input type="checkbox" id="f-ranked" name="ranked">
+        <label for="f-ranked">Ranked only</label>
+      </div>
+      <div class="field check">
+        <input type="checkbox" id="f-oss" name="oss">
+        <label for="f-oss">Has public repos</label>
+      </div>
+    </div>
+  </form>
+
+  <div class="status-bar">
+    <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <button type="button" id="undo" hidden>Undo</button>
+  </div>
+
+  <section aria-labelledby="leads-heading">
+    <h2 id="leads-heading" tabindex="-1">Leads, best match first</h2>
+    <ol id="leads" class="cards"></ol>
+    <button type="button" id="more" class="more" hidden>Show more</button>
+  </section>
+<p id="empty" class="muted" hidden>No leads match these filters.</p>
+</main>
+<script src="/leads/static/leads.js"></script>
+</body>
+</html>
