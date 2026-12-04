@@ -8,6 +8,13 @@ background loop) sends the ones that are due with drafts.send, logs them like an
 
 This is the only code that sends email, and it sends only these first emails, only after the user
 pressed Send all. Follow-ups stay Gmail drafts the user sends.
+
+LinkedIn drafts (channel 'linkedin', address = the profile URL, no subject) are first messages only:
+no follow-ups, no reply watching. Send all schedules them in the same window with their own cap
+(`outreach.linkedin_send`); the extension asks for the due one with the founder-profile jobs
+(`next_linkedin`), sends it from the user's Chrome (free message, else connection note, else InMail)
+and reports back (`linkedin_result`). Each channel has an on/off switch, and so does each draft: a
+draft goes out only when both are on.
 """
 
 import logging
@@ -29,6 +36,12 @@ LATE_MINUTES = 30  # a slot missed by more than this (server off) moves to the n
 FAILS_TO_PAUSE = 3
 LEFTOVER = re.compile(r"\{[A-Za-z_]+\}")
 EMAIL = re.compile(r"^[^@\s<>,;]+@[^@\s<>,;]+\.[A-Za-z]{2,}$")
+LINKEDIN = re.compile(
+    r"^(?:https?://)?(?:[a-z]{2,3}\.)?linkedin\.com/in/([^/?#\s]+)/?(?:[?#]\S*)?$", re.I
+)
+CHANNELS = ("email", "linkedin")
+SENDING_STALE = timedelta(minutes=30)  # a LinkedIn send handed out and never answered
+NO_ANSWER = "No answer from the extension"
 DEFAULTS = {
     "tz": "America/New_York",
     "start": "08:00",
@@ -47,8 +60,45 @@ class DraftError(ValueError):
         self.field = field
 
 
-def settings(svc) -> dict:
-    return {**DEFAULTS, **(svc.cfg.get("outreach.send", {}) or {})}
+def settings(svc, channel: str = "email") -> dict:
+    s = {**DEFAULTS, **(svc.cfg.get("outreach.send", {}) or {})}
+    if channel == "linkedin":  # same window, its own cap (outreach.linkedin_send overrides)
+        s.update(svc.cfg.get("outreach.linkedin_send", {}) or {})
+    return s
+
+
+def channel_on(conn, channel: str) -> bool:
+    return db.get_state(conn, f"outreach_{channel}_on") != "0"
+
+
+def set_channel(svc, channel: str, on: bool) -> dict:
+    if channel not in CHANNELS:
+        raise DraftError(f"Unknown channel {channel!r}.")
+    with svc.lock:
+        db.set_state(svc.conn, f"outreach_{channel}_on", "1" if on else "0")
+        if on and channel == "linkedin":
+            db.set_state(svc.conn, "outreach_linkedin_fails", "0")
+    return switches(svc)
+
+
+def switches(svc) -> dict:
+    with svc.lock:
+        return {c: channel_on(svc.conn, c) for c in CHANNELS}
+
+
+def set_enabled(svc, draft_id: int, on: bool) -> dict:
+    with svc.lock:
+        cur = svc.conn.execute(
+            "UPDATE outreach_drafts SET enabled = ?, updated_at = ? WHERE id = ?",
+            (1 if on else 0, now_utc(), draft_id),
+        )
+        if not cur.rowcount:
+            raise LookupError("no such draft")
+        return _rows(svc.conn, "id = ?", (draft_id,))[0]
+
+
+# a draft that may go out now: its own switch and its channel's are on
+SENDABLE = "enabled = 1 AND channel = ?"
 
 
 def _gmail(svc):
@@ -101,18 +151,19 @@ def plan_slots(
     return out
 
 
-def sent_per_day(conn, s: dict) -> dict[date, int]:
+def sent_per_day(conn, s: dict, channel: str = "email") -> dict[date, int]:
     tz = ZoneInfo(s["tz"])
     out: dict[date, int] = {}
     for r in conn.execute(
-        "SELECT send_at FROM outreach_drafts WHERE status = 'sent' AND send_at IS NOT NULL"
+        "SELECT send_at FROM outreach_drafts WHERE status = 'sent' AND send_at IS NOT NULL AND channel = ?",
+        (channel,),
     ):
         d = datetime.fromisoformat(r["send_at"]).astimezone(tz).date()
         out[d] = out.get(d, 0) + 1
     return out
 
 
-def plan_days(times: list[str], s: dict, my_tz: str) -> list[dict]:
+def plan_days(times: list[str], s: dict, my_tz: str, noun: str = "email") -> list[dict]:
     """Per day: {day: 'Mon 23 Nov', count, text: '15 emails, 8:04 am to 10:51 am ET (6:34 pm to 9:21 pm IST)'}."""
     tz, mine = ZoneInfo(s["tz"]), ZoneInfo(my_tz)
     days: dict[date, list[datetime]] = {}
@@ -128,16 +179,16 @@ def plan_days(times: list[str], s: dict, my_tz: str) -> list[dict]:
             {
                 "day": f"{d:%a %d %b}",
                 "count": n,
-                "text": f"{n} email{'s' if n != 1 else ''}, {clock(a)} to {clock(b)} {zone(a)} "
+                "text": f"{n} {noun}{'s' if n != 1 else ''}, {clock(a)} to {clock(b)} {zone(a)} "
                 f"({clock(am)} to {clock(bm)} {zone(am)})",
             }
         )
     return out
 
 
-def plan_text(times: list[str], s: dict, my_tz: str) -> str:
+def plan_text(times: list[str], s: dict, my_tz: str, noun: str = "email") -> str:
     """'Mon 23 Nov: 15 emails, 8:04 am to 10:51 am ET (6:34 pm to 9:21 pm IST); Tue 24 Nov: ...'."""
-    return "; ".join(f"{d['day']}: {d['text']}" for d in plan_days(times, s, my_tz))
+    return "; ".join(f"{d['day']}: {d['text']}" for d in plan_days(times, s, my_tz, noun))
 
 
 def clock(dt: datetime) -> str:
@@ -153,6 +204,24 @@ def zone(dt: datetime) -> str:
 
 
 def check(data: dict) -> dict:
+    if (data.get("channel") or "email") == "linkedin":
+        m = LINKEDIN.match((data.get("address") or "").strip())
+        if not m:
+            raise DraftError(
+                f'Error: "{data.get("address") or "To"}" is not a LinkedIn profile link, e.g. '
+                "https://www.linkedin.com/in/their-name/.",
+                "to",
+            )
+        body = (data.get("body") or "").strip()
+        if not body:
+            raise DraftError("Error: the message is empty.", "body")
+        _no_leftovers("", body)
+        return {
+            "address": f"https://www.linkedin.com/in/{m.group(1)}/",
+            "subject": "",
+            "body": body,
+            "channel": "linkedin",
+        }
     address = (data.get("address") or "").strip().lower()
     if not EMAIL.match(address):
         raise DraftError(
@@ -163,6 +232,11 @@ def check(data: dict) -> dict:
         raise DraftError("Error: the subject line is empty.", "subject")
     if not body:
         raise DraftError("Error: the email body is empty.", "body")
+    _no_leftovers(subject, body)
+    return {"address": address, "subject": subject, "body": body, "channel": "email"}
+
+
+def _no_leftovers(subject: str, body: str) -> None:
     left = sorted(set(LEFTOVER.findall(subject + "\n" + body)))
     if left:
         hint = {"{company}": "Company", "{first_name}": "Recipient first name"}
@@ -176,7 +250,6 @@ def check(data: dict) -> dict:
             if "{first_name}" in left
             else "body",
         )
-    return {"address": address, "subject": subject, "body": body}
 
 
 def save_draft(svc, data: dict) -> dict:
@@ -192,21 +265,10 @@ def save_draft(svc, data: dict) -> dict:
             raise LookupError("no such draft")
         row = found[0]
         if row["status"] not in OPEN:
-            raise DraftError("This email has already gone out or was deleted in Gmail.")
-    gmail = _gmail(svc)
-    did = row and row["gmail_draft_id"]
-    payload = {"message": {"raw": raw_message(clean["address"], clean["subject"], clean["body"])}}
-    if did:
-        try:
-            gmail.users().drafts().update(userId="me", id=did, body={"id": did, **payload}).execute(
-                num_retries=RETRIES
-            )
-        except Exception as e:
-            if getattr(getattr(e, "resp", None), "status", None) != 404:
-                raise
-            did = None  # deleted in Gmail meanwhile: make a new one
-    if not did:
-        did = make_draft(gmail, clean["address"], clean["subject"], clean["body"])["id"]
+            raise DraftError("This message has already gone out or was deleted in Gmail.")
+        if row["channel"] != clean["channel"]:
+            raise DraftError("A draft can't change channel. Delete it and write a new one.")
+    did = clean["channel"] == "email" and _gmail_draft(svc, row, clean)
     now = now_utc()
     vals = {
         **clean,
@@ -216,7 +278,7 @@ def save_draft(svc, data: dict) -> dict:
         "company": (data.get("company") or "").strip() or None,
         "variant": data.get("variant") or None,
         "subject_pick": data.get("subject_pick") or None,
-        "gmail_draft_id": did,
+        "gmail_draft_id": did or None,
         "updated_at": now,
     }
     with svc.lock:
@@ -236,7 +298,7 @@ def save_draft(svc, data: dict) -> dict:
             )
             rid = cur.lastrowid
         # an address found by hand is this lead's from now on (replies, Backdoor imports)
-        if lead_id:
+        if lead_id and clean["channel"] == "email":
             from .leads.store import add_contact
 
             add_contact(
@@ -253,14 +315,31 @@ def save_draft(svc, data: dict) -> dict:
         return _rows(svc.conn, "id = ?", (rid,))[0]
 
 
+def _gmail_draft(svc, row: dict | None, clean: dict) -> str:
+    """The Gmail draft's id, updated (or made, if it's new or was deleted in Gmail)."""
+    gmail = _gmail(svc)
+    did = row and row["gmail_draft_id"]
+    payload = {"message": {"raw": raw_message(clean["address"], clean["subject"], clean["body"])}}
+    if did:
+        try:
+            gmail.users().drafts().update(userId="me", id=did, body={"id": did, **payload}).execute(
+                num_retries=RETRIES
+            )
+        except Exception as e:
+            if getattr(getattr(e, "resp", None), "status", None) != 404:
+                raise
+            did = None  # deleted in Gmail meanwhile: make a new one
+    return did or make_draft(gmail, clean["address"], clean["subject"], clean["body"])["id"]
+
+
 def delete_draft(svc, draft_id: int) -> None:
     with svc.lock:
         found = _rows(svc.conn, "id = ?", (draft_id,))
     if not found:
         raise LookupError("no such draft")
     row = found[0]
-    if row["status"] == "sent":
-        raise DraftError("This email has already gone out.")
+    if row["status"] in ("sent", "sending"):
+        raise DraftError("This message has already gone out.")
     if row["gmail_draft_id"]:
         try:
             _gmail(svc).users().drafts().delete(userId="me", id=row["gmail_draft_id"]).execute(
@@ -276,29 +355,53 @@ def delete_draft(svc, draft_id: int) -> None:
 # -- Send all / Stop ----------------------------------------------------------------------
 
 
+NOUN = {"email": "email", "linkedin": "LinkedIn message"}
+
+
+def _schedule(
+    svc, channel: str, now: datetime, rng: random.Random | None, replan: bool = False
+) -> list[str]:
+    """Send times for the channel's unsent drafts whose switch is on (already scheduled ones get new
+    ones too, so the queue stays in order). Caller holds the lock. None while the channel is off.
+
+    `replan` (a missed slot): only re-time what's already scheduled. A failed draft (one that may
+    have gone out on LinkedIn, or had no credits) or a new one waits for the user's Send all."""
+    if not channel_on(svc.conn, channel):
+        return []
+    s = settings(svc, channel)
+    which = "status = 'scheduled'" if replan else f"status IN {OPEN}"
+    rows = _rows(svc.conn, f"{which} AND {SENDABLE}", (channel,))
+    used = sent_per_day(svc.conn, s, channel)
+    times = [t.isoformat() for t in plan_slots(len(rows), now, s, used, rng)]
+    for row, t in zip(rows, times):
+        svc.conn.execute(
+            "UPDATE outreach_drafts SET status = 'scheduled', send_at = ?, error = NULL, updated_at = ? "
+            "WHERE id = ?",
+            (t, now_utc(), row["id"]),
+        )
+    return times
+
+
 def schedule_all(svc, now: datetime | None = None, rng: random.Random | None = None) -> dict:
-    """Every unsent draft gets a send time (the ones already scheduled get new ones too, so the
-    queue stays in order). Returns {count, plan, first}."""
+    """Every unsent draft that may go out (its switch and its channel's are on) gets a send time,
+    each channel with its own daily cap. Returns {count, plan, days, first}."""
     now = now or datetime.now(UTC)
-    s = settings(svc)
     with svc.lock:
-        rows = _rows(svc.conn, f"status IN {OPEN}")
-        times = [
-            t.isoformat() for t in plan_slots(len(rows), now, s, sent_per_day(svc.conn, s), rng)
-        ]
-        for row, t in zip(rows, times):
-            svc.conn.execute(
-                "UPDATE outreach_drafts SET status = 'scheduled', send_at = ?, error = NULL, updated_at = ? "
-                "WHERE id = ?",
-                (t, now_utc(), row["id"]),
-            )
+        planned = {c: _schedule(svc, c, now, rng) for c in CHANNELS}
         db.set_state(svc.conn, "outreach_send_paused", "")
         db.set_state(svc.conn, "outreach_send_fails", "0")
+    days, texts = [], []
+    for c, times in planned.items():
+        s = settings(svc, c)
+        days += plan_days(times, s, svc.cfg.tz, NOUN[c])
+        if times:
+            texts.append(plan_text(times, s, svc.cfg.tz, NOUN[c]))
+    every = sorted(t for times in planned.values() for t in times)
     return {
-        "count": len(times),
-        "plan": plan_text(times, s, svc.cfg.tz),
-        "days": plan_days(times, s, svc.cfg.tz),
-        "first": times[0] if times else None,
+        "count": len(every),
+        "plan": "; ".join(texts),
+        "days": days,
+        "first": every[0] if every else None,
     }
 
 
@@ -368,23 +471,19 @@ def tick(svc, now: datetime | None = None) -> dict:
     the next window instead of everything going out at once, late."""
     now = now or datetime.now(UTC)
     done = {"sent": 0, "gone": 0, "failed": 0, "replanned": 0}
+    due_now = "status = 'scheduled' AND send_at <= ? AND " + SENDABLE
+    args = (now.isoformat(timespec="seconds"), "email")
     with svc.lock:
-        if paused(svc.conn):
+        if paused(svc.conn) or not channel_on(svc.conn, "email"):
             return done
-        due = _rows(
-            svc.conn, "status = 'scheduled' AND send_at <= ?", (now.isoformat(timespec="seconds"),)
-        )
+        due = _rows(svc.conn, due_now, args)
     if not due:
         return done
     late = now - timedelta(minutes=LATE_MINUTES)
     if any(datetime.fromisoformat(r["send_at"]) < late for r in due):
-        done["replanned"] = schedule_all(svc, now)["count"]
         with svc.lock:
-            due = _rows(
-                svc.conn,
-                "status = 'scheduled' AND send_at <= ?",
-                (now.isoformat(timespec="seconds"),),
-            )
+            done["replanned"] = len(_schedule(svc, "email", now, None, replan=True))
+            due = _rows(svc.conn, due_now, args)
     for row in due[:1]:  # one per tick: the gaps stay real even after a pause
         try:
             done[send_one(svc, row)] += 1
@@ -430,13 +529,13 @@ def _day_summary(svc, now: datetime) -> None:
     tz = ZoneInfo(s["tz"])
     today = now.astimezone(tz).date()
     with svc.lock:
-        left = _rows(svc.conn, "status = 'scheduled'")
+        left = _rows(svc.conn, "status = 'scheduled' AND channel = 'email'")
         if any(datetime.fromisoformat(r["send_at"]).astimezone(tz).date() == today for r in left):
             return
         if db.get_state(svc.conn, "outreach_send_summary") == today.isoformat():
             return
         db.set_state(svc.conn, "outreach_send_summary", today.isoformat())
-        sent = sent_per_day(svc.conn, s).get(today, 0)
+        sent = sent_per_day(svc.conn, s, "email").get(today, 0)
     text = f"Sent {sent} first email{'s' if sent != 1 else ''} today."
     if left:
         nxt = min(datetime.fromisoformat(r["send_at"]) for r in left)
@@ -448,6 +547,125 @@ def _day_summary(svc, now: datetime) -> None:
     else:
         text += " Nothing left in the queue."
     _post(svc, text)
+
+
+# -- LinkedIn: sent by the extension -------------------------------------------------------
+
+NOTE_MAX = 300  # LinkedIn's connection-note limit on Premium (the page's maxlength wins if lower)
+
+
+def next_linkedin(svc, now: datetime | None = None) -> tuple[dict | None, int | None]:
+    """(job, wait_s): the due LinkedIn message for the extension, marked 'sending', or None and the
+    seconds until the next one is due (None if nothing is scheduled)."""
+    now = now or datetime.now(UTC)
+    iso = now.isoformat(timespec="seconds")
+    with svc.lock:
+        # handed out and never answered: it may have gone out, so it's never handed out again by itself
+        svc.conn.execute(
+            "UPDATE outreach_drafts SET status = 'failed', error = ?, updated_at = ? "
+            "WHERE channel = 'linkedin' AND status = 'sending' AND updated_at < ?",
+            (
+                NO_ANSWER + ". Check the profile on LinkedIn before sending again",
+                iso,
+                (now - SENDING_STALE).isoformat(timespec="seconds"),
+            ),
+        )
+        if not channel_on(svc.conn, "linkedin"):
+            return None, None
+        where = "status = 'scheduled' AND send_at <= ? AND " + SENDABLE
+        due = _rows(svc.conn, where, (iso, "linkedin"))
+        late = now - timedelta(minutes=LATE_MINUTES)
+        if any(datetime.fromisoformat(r["send_at"]) < late for r in due):
+            _schedule(
+                svc, "linkedin", now, None, replan=True
+            )  # Chrome or the server was off: no late burst
+            due = _rows(svc.conn, where, (iso, "linkedin"))
+        if not due:
+            nxt = svc.conn.execute(
+                "SELECT MIN(send_at) FROM outreach_drafts WHERE status = 'scheduled' AND "
+                + SENDABLE,
+                ("linkedin",),
+            ).fetchone()[0]
+            wait = (datetime.fromisoformat(nxt) - now).total_seconds() if nxt else None
+            return None, max(60, int(wait)) if wait is not None else None
+        row = due[0]
+        svc.conn.execute(
+            "UPDATE outreach_drafts SET status = 'sending', updated_at = ? WHERE id = ?",
+            (iso, row["id"]),
+        )
+    return {
+        "draft_id": row["id"],
+        "person_id": row["person_id"],
+        "url": row["address"],
+        "text": row["body"],
+        "name": row["name"] or "",
+        "company": row["company"] or "",
+        "site": "linkedin",
+        "mode": "message",
+        "note_max": NOTE_MAX,
+    }, None
+
+
+VIA = {"message": "message", "note": "connection note", "inmail": "InMail"}
+
+
+def linkedin_result(svc, draft_id: int, data: dict) -> dict:
+    """What the extension did: {ok, via: message|note|inmail, error}. Sent: the lead is marked
+    contacted and a Cold Outreach row is written. FAILS_TO_PAUSE failures in a row switch LinkedIn off."""
+    with svc.lock:
+        # also a send that answers after the 30-min cut-off: it went out, so it counts as sent
+        found = _rows(
+            svc.conn,
+            "id = ? AND (status = 'sending' OR (status = 'failed' AND error LIKE ?))",
+            (draft_id, NO_ANSWER + "%"),
+        )
+        if not found:
+            return {"ok": False, "error": "not waiting for this draft"}
+        row = found[0]
+        if not data.get("ok") and row["status"] == "failed":
+            return {"ok": True, "status": "failed"}  # already failed at the cut-off: counted once
+        if not data.get("ok"):
+            err = (data.get("error") or "LinkedIn page didn't work as expected")[:300]
+            svc.conn.execute(
+                "UPDATE outreach_drafts SET status = 'failed', error = ?, updated_at = ? WHERE id = ?",
+                (err, now_utc(), draft_id),
+            )
+            fails = int(db.get_state(svc.conn, "outreach_linkedin_fails") or 0) + 1
+            db.set_state(svc.conn, "outreach_linkedin_fails", str(fails))
+            if fails >= FAILS_TO_PAUSE:
+                db.set_state(svc.conn, "outreach_linkedin_on", "0")
+        else:
+            via = data.get("via") if data.get("via") in VIA else "message"
+            sent_at = now_utc()
+            svc.conn.execute(
+                "UPDATE outreach_drafts SET status = 'sent', via = ?, send_at = ?, error = NULL, "
+                "updated_at = ? WHERE id = ?",
+                (via, sent_at, sent_at, draft_id),
+            )
+            db.set_state(svc.conn, "outreach_linkedin_fails", "0")
+            from .leads.store import mark_lead_contacted
+
+            mark_lead_contacted(svc.conn, row["lead_id"], sent_at)
+    who = row["name"] or row["address"]
+    if not data.get("ok"):
+        _post(
+            svc,
+            f"Couldn't send the LinkedIn message to {who}: {err}."
+            + (
+                f" {FAILS_TO_PAUSE} failures in a row, so LinkedIn sending is switched off; switch it on "
+                "again on /outreach."
+                if fails >= FAILS_TO_PAUSE
+                else ""
+            ),
+        )
+        return {"ok": True, "status": "failed"}
+    from .sent_emails import push_outreach
+
+    try:  # the person's Cold Outreach row gains the LinkedIn column (one row per person)
+        push_outreach(svc)
+    except Exception:
+        log.exception("Cold Outreach write failed after the LinkedIn message to %s", who)
+    return {"ok": True, "status": "sent"}
 
 
 # -- the page's data ----------------------------------------------------------------------
@@ -465,6 +683,7 @@ def page_data(svc) -> dict:
         "my_name": svc.cfg.get("email.my_name", ""),
         "leads": [],
         "paused": "",
+        "switches": switches(svc),
         "window": settings(svc),
         "my_tz": svc.cfg.tz,
         "templates_error": None,
@@ -501,6 +720,7 @@ def page_data(svc) -> dict:
                             "id": p["id"],
                             "name": p["name"],
                             "title": p.get("title"),
+                            "linkedin": p.get("linkedin") or None,
                             "email": next(
                                 (
                                     c["value"]

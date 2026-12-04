@@ -331,7 +331,7 @@ def test_a_sent_first_email_starts_follow_ups_and_each_step_becomes_a_draft(svc)
     assert tuple(row) == ("Sesame", 0, "Not another job application")
     cells = svc.fake_sheets.cells["Cold Outreach"][0]
     assert cells[0]["userEnteredValue"]["stringValue"] == "Sesame"
-    assert cells[5]["userEnteredValue"]["stringValue"].startswith("FU1 due ")
+    assert cells[6]["userEnteredValue"]["stringValue"].startswith("FU1 due ")
     assert outreach.tick(svc)["matched"] == 0  # matched once
 
     # Not due yet, and not before 9:00 on the day: no draft.
@@ -440,7 +440,7 @@ def test_a_reply_stops_follow_ups_until_resume_is_pressed(svc):
         == 1
     )
     assert (
-        svc.fake_sheets.cells["Cold Outreach"][0][5]["userEnteredValue"]["stringValue"] == "Replied"
+        svc.fake_sheets.cells["Cold Outreach"][0][6]["userEnteredValue"]["stringValue"] == "Replied"
     )
     # Days later, still nothing without the button.
     assert outreach.tick(svc, at(due + timedelta(days=10)))["drafts"] == 0

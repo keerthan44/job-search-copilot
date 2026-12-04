@@ -98,7 +98,10 @@ def test_linkedin_queue_cap_order_and_result(tmp_path):
     assert first["company"] == "Co 1"  # Co 0 already has a founder email; then by score
     second = c.get("/leads/linkedin/next").json()
     assert second["company"] == "Co 2"
-    assert c.get("/leads/linkedin/next").json() == {"person_id": None}  # daily cap of 2
+    assert c.get("/leads/linkedin/next").json() == {
+        "person_id": None,
+        "wait_s": None,
+    }  # daily cap of 2
     r = c.post(
         "/leads/linkedin/result",
         json={
@@ -371,7 +374,10 @@ def test_x_first_with_its_own_cap_and_follows(tmp_path, monkeypatch):
     )
     li2 = c.get("/leads/linkedin/next").json()
     assert (li2["company"], li2["follow"]) == ("Co 0", False)  # both have founder emails: by rank
-    assert c.get("/leads/linkedin/next").json() == {"person_id": None}  # LinkedIn cap (2)
+    assert c.get("/leads/linkedin/next").json() == {
+        "person_id": None,
+        "wait_s": None,
+    }  # LinkedIn cap (2)
     c.post(
         "/leads/linkedin/result",
         json={"person_id": li1["person_id"], "about": "a", "followed": "done"},
@@ -441,12 +447,16 @@ def test_linkedin_profiles_read_earlier_are_revisited_only_to_follow(tmp_path):
         "2026-11-01T00:00:00+00:00",
     )
     assert c.get("/leads/linkedin/next").json()["company"] == "Co 0"
-    assert c.get("/leads/linkedin/next").json() == {"person_id": None}  # everyone done
+    assert c.get("/leads/linkedin/next").json() == {
+        "person_id": None,
+        "wait_s": None,
+    }  # everyone done
     assert linkedin.visits_today(svc.conn, "Asia/Kolkata") == {
         "x": 0,
         "x_follows": 0,
         "linkedin": 2,
         "follows": 2,
+        "sends": 0,
     }
 
 

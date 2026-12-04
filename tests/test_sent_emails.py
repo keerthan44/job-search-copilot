@@ -63,6 +63,8 @@ class FakeTabSheets:
         ]
         if range.endswith("!B:B"):
             rows = [r[1:2] for r in rows]
+        elif range.endswith("!B:C"):
+            rows = [r[1:3] for r in rows]
         elif range.endswith("!1:1"):
             rows = rows[:1]
         return _Req({"values": rows})
@@ -269,9 +271,10 @@ def test_log_takes_the_company_from_the_recipient_and_appends_a_sheet_row(svc):
 
     tab = svc.fake_sheets
     assert tab.tabs["Cold Outreach"] == [OUTREACH_HEADER]  # created with its header on first use
-    assert OUTREACH_HEADER[:8] == [
+    assert OUTREACH_HEADER[:9] == [
         "Company",
         "Email",
+        "LinkedIn",
         "Sent by",
         "Link",
         "Receiver responded?",
@@ -279,9 +282,10 @@ def test_log_takes_the_company_from_the_recipient_and_appends_a_sheet_row(svc):
         "First interacted",
         "Last interacted",
     ]
-    assert OUTREACH_HEADER[8:] == [f"Follow-up {i}" for i in range(1, 10)]
+    assert OUTREACH_HEADER[9:] == [f"Follow-up {i}" for i in range(1, 10)]
     (row,) = tab.cells["Cold Outreach"]
-    company, email, sent_by, thread, responded, sequence, first, last, fu1 = row[:9]
+    company, email, linkedin, sent_by, thread, responded, sequence, first, last, fu1 = row[:10]
+    assert linkedin == {}  # emailed only: the LinkedIn column stays empty
     assert [c["userEnteredValue"]["stringValue"] for c in (company, email, sent_by, responded)] == [
         "Soundwave",
         "jane@soundwave.example",
@@ -300,7 +304,7 @@ def test_log_takes_the_company_from_the_recipient_and_appends_a_sheet_row(svc):
         thread["textFormatRuns"][0]["format"]["link"]["uri"]
         == "https://mail.google.com/mail/u/0/#all/m1"
     )
-    assert fu1 == {} and len(row) == len(OUTREACH_HEADER) == 17
+    assert fu1 == {} and len(row) == len(OUTREACH_HEADER) == 18
     # logged by hand long ago: no follow-ups
     assert sequence["userEnteredValue"]["stringValue"] == ""
 
@@ -324,14 +328,14 @@ def test_each_email_to_the_same_person_is_the_next_interaction_on_their_row(svc)
     jane = rows[0]
     serial = lambda d: (d - datetime(1899, 12, 30)).total_seconds() / 86400
     # first
-    assert jane[6]["userEnteredValue"]["numberValue"] == serial(datetime(2026, 10, 20, 15, 30))
+    assert jane[7]["userEnteredValue"]["numberValue"] == serial(datetime(2026, 10, 20, 15, 30))
     # last
-    assert jane[7]["userEnteredValue"]["numberValue"] == serial(datetime(2026, 10, 27, 14, 30))
-    # follow-up 1
     assert jane[8]["userEnteredValue"]["numberValue"] == serial(datetime(2026, 10, 27, 14, 30))
+    # follow-up 1
+    assert jane[9]["userEnteredValue"]["numberValue"] == serial(datetime(2026, 10, 27, 14, 30))
     # the latest email in the thread
-    assert jane[3]["textFormatRuns"][0]["format"]["link"]["uri"].endswith("#all/m4")
-    assert jane[9] == {}
+    assert jane[4]["textFormatRuns"][0]["format"]["link"]["uri"].endswith("#all/m4")
+    assert jane[10] == {}
 
     # Jane answers the follow-up: the nightly check marks her row.
     svc.fake_gmail.data["r1"] = sent_msg(
@@ -339,7 +343,7 @@ def test_each_email_to_the_same_person_is_the_next_interaction_on_their_row(svc)
     )
     assert refresh_replies(svc) == 1
     rows = svc.fake_sheets.cells["Cold Outreach"]
-    assert [r[4]["userEnteredValue"]["stringValue"] for r in rows] == ["Yes", "No"]
+    assert [r[5]["userEnteredValue"]["stringValue"] for r in rows] == ["Yes", "No"]
     assert refresh_replies(svc) == 0  # nothing new
 
 
@@ -632,7 +636,7 @@ def test_backdoor_emails_are_picked_up_from_sent_once_without_matching_a_templat
     assert rows["b1"]["company"] == "Noveum"
 
     sent_by = {
-        r[1]["userEnteredValue"]["stringValue"]: r[2]["userEnteredValue"]["stringValue"]
+        r[1]["userEnteredValue"]["stringValue"]: r[3]["userEnteredValue"]["stringValue"]
         for r in svc.fake_sheets.cells["Cold Outreach"]
     }
     assert sent_by == {"jane@soundwave.example": "Both", "alex@noveum.example": "Backdoor"}

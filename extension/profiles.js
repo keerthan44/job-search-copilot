@@ -285,22 +285,34 @@ async function profileTick() {
       profileLater(st, PROFILE_IDLE_MIN * 60, "Tracker offline.");
       return saveProfiles(st);
     }
-    if (!job?.person_id) {
-      profileLater(st, PROFILE_IDLE_MIN * 60, "No founder profiles to read now (or today's cap is reached).");
+    if (!job?.person_id && !job?.draft_id) {
+      // a LinkedIn message from /outreach due sooner than the idle wait: ask again then
+      const idle = Math.min(PROFILE_IDLE_MIN * 60, job?.wait_s || Infinity);
+      profileLater(st, idle, "No founder profiles to read now (or today's cap is reached).");
       return saveProfiles(st);
     }
-    const result = job.site === "x" ? await readX(job) : job.mode === "follow" ? await followOnly(job) : await readProfile(job);
-    try {
-      await api("/leads/linkedin/result", {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(result),
-      });
-    } catch {} // the profile goes back in the queue after 30 min
+    if (job.mode === "message") {
+      const sent = await sendLinkedIn(job);
+      try {
+        await api("/outreach/linkedin/result", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sent),
+        });
+      } catch {} // unanswered for 30 min: the tracker marks it failed and asks you to check LinkedIn
+    } else {
+      const result = job.site === "x" ? await readX(job) : job.mode === "follow" ? await followOnly(job) : await readProfile(job);
+      try {
+        await api("/leads/linkedin/result", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(result),
+        });
+      } catch {} // the profile goes back in the queue after 30 min
+    }
     st.readToday++;
     const isX = job.site === "x";
     if (st.burstLeft <= 0) st.burstLeft = randInt(...(isX ? X_BURST : PROFILE_BURST));
     if (isX) st.burstLeft = Math.min(st.burstLeft, X_BURST[1]);
     st.burstLeft--;
-    if (st.burstLeft > 0) profileLater(st, randInt(...(isX ? X_GAP_S : PROFILE_GAP_S)), `Read ${job.name} (${job.company}).`);
+    const did = job.mode === "message" ? "Messaged" : "Read";
+    if (st.burstLeft > 0) profileLater(st, randInt(...(isX ? X_GAP_S : PROFILE_GAP_S)), `${did} ${job.name} (${job.company}).`);
     else profileLater(st, randInt(PROFILE_BREAK_MIN[0] * 60, PROFILE_BREAK_MIN[1] * 60), "Break between profile bursts.");
     await saveProfiles(st);
   } catch (err) {

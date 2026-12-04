@@ -86,6 +86,7 @@ OUTREACH_FOLLOWUPS = 9  # follow-ups with a date column each; later ones only mo
 OUTREACH_HEADER = [
     "Company",
     "Email",
+    "LinkedIn",
     "Sent by",
     "Link",
     "Receiver responded?",
@@ -468,9 +469,11 @@ class SheetTabs:
         ).execute()
         return True
 
-    def put_outreach(self, address: str, cells: list) -> None:
+    def put_outreach(self, address: str, cells: list, linkedin: str | None = None) -> None:
         """Write the Cold Outreach row for `address` (the Email column) as CellData (see
-        sent_emails.outreach_row): over its row if there is one, else appended. The tab is made the first time.
+        sent_emails.outreach_row): over its row if there is one, else over the row of the `linkedin`
+        profile (the LinkedIn column: a person messaged there first), else appended. The tab is made
+        the first time.
 
         Cell writes rather than values, so the times are real date-times and the links are links.
         The Email column is read fresh each time, so rows you sort or move are still found."""
@@ -480,17 +483,20 @@ class SheetTabs:
             ids = self._sheet_ids()
         col = (
             self.api.values()
-            .get(spreadsheetId=self.sid, range=self._a1(self.outreach_tab, "B:B"))
+            .get(spreadsheetId=self.sid, range=self._a1(self.outreach_tab, "B:C"))
             .execute()
         )
+        rows = col.get("values", [])
+        cell = lambda r, j: r[j].strip().lower() if len(r) > j else ""
         found = next(
-            (
-                i
-                for i, r in enumerate(col.get("values", []))
-                if i and r and r[0].strip().lower() == address
-            ),
-            None,
+            (i for i, r in enumerate(rows) if i and address and cell(r, 0) == address), None
         )
+        if found is None and linkedin:  # the LinkedIn column holds a link's text, the profile URL
+            key = linkedin.strip().lower()
+            found = next(
+                (i for i, r in enumerate(rows) if i and not cell(r, 0) and key in cell(r, 1)),
+                None,
+            )
         fields = "userEnteredValue,userEnteredFormat.numberFormat,textFormatRuns"
         sheet = ids[self.outreach_tab]
         if found is None:

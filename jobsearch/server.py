@@ -197,6 +197,18 @@ class DraftIn(BaseModel):
     body: str = ""
     variant: str | None = None
     subject_pick: str | None = None
+    channel: str = "email"
+
+
+class SwitchIn(BaseModel):
+    on: bool
+
+
+class LinkedInSentIn(BaseModel):
+    draft_id: int
+    ok: bool = False
+    via: str | None = None
+    error: str | None = None
 
 
 class InsertedIn(BaseModel):
@@ -919,10 +931,40 @@ def create_app(service: Service, token: str | None = None) -> FastAPI:
 
         return {"count": unschedule_all(service)}
 
+    @app.post("/outreach/switch/{channel}")
+    def outreach_switch(channel: str, body: SwitchIn):
+        """A channel's send switch (email | linkedin). Off: its drafts wait, scheduled or not."""
+        from .outreach_send import DraftError, set_channel
+
+        try:
+            return set_channel(service, channel, body.on)
+        except DraftError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/outreach/drafts/{draft_id}/enabled")
+    def outreach_enabled(draft_id: int, body: SwitchIn):
+        """One draft's own send switch."""
+        from .outreach_send import set_enabled
+
+        try:
+            return set_enabled(service, draft_id, body.on)
+        except LookupError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/outreach/linkedin/result")
+    def outreach_linkedin_result(body: LinkedInSentIn):
+        from .outreach_send import linkedin_result
+
+        return linkedin_result(service, body.draft_id, body.model_dump())
+
     @app.get("/leads/linkedin/next")
     def leads_linkedin_next():
         from .leads.linkedin import next_profile
+        from .outreach_send import next_linkedin
 
+        send, wait_s = next_linkedin(service)  # a due LinkedIn message goes before profile reads
+        if send:
+            return send
         with service.lock:
             cfg = service.cfg
             nxt = next_profile(
@@ -934,7 +976,7 @@ def create_app(service: Service, token: str | None = None) -> FastAPI:
                 x_follow_cap=cfg.get("leads.x.follow_daily_cap", 5),
                 x_pause_until=cfg.get("leads.x.pause_until"),
             )
-        return nxt or {"person_id": None}
+        return nxt or {"person_id": None, "wait_s": wait_s}
 
     @app.post("/leads/linkedin/result")
     def leads_linkedin_result(body: LinkedInProfileIn):

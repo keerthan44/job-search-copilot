@@ -223,6 +223,12 @@
         const a = link(`/outreach?${q}`, c.draft ? "Edit draft" : "Draft email", `to ${f.name} at ${c.name}`, false);
         a.classList.add("btn-link");
         links.append(a);
+        if (f.linkedin) {  // a first LinkedIn message, written on /outreach too
+          const lq = new URLSearchParams({ lead: c.id, person: f.id, channel: "linkedin" });
+          const m = link(`/outreach?${lq}`, "Message on LinkedIn", `to ${f.name} at ${c.name}`, false);
+          m.classList.add("btn-link");
+          links.append(m);
+        }
       }
       for (const [key, label] of [["linkedin", "LinkedIn"], ["twitter", "X"], ["github", "GitHub"]]) {
         const a = f[key] && link(f[key], label, `profile of ${f.name}`);

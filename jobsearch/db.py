@@ -394,7 +394,11 @@ CREATE TABLE IF NOT EXISTS outreach_drafts (
     variant         TEXT,                     -- the Email Templates version it started from
     subject_pick    TEXT,                     -- the Subjects-tab row it came from
     gmail_draft_id  TEXT,
-    status          TEXT NOT NULL DEFAULT 'draft',  -- draft | scheduled | sent | gone | failed
+    status          TEXT NOT NULL DEFAULT 'draft',  -- draft | scheduled | sending (LinkedIn) | sent | gone | failed
+    channel         TEXT NOT NULL DEFAULT 'email',  -- email | linkedin (address = the profile URL, no subject)
+    enabled         INTEGER NOT NULL DEFAULT 1,     -- the draft's own send switch (the channel has one too)
+    via             TEXT,                     -- linkedin: message | note | inmail
+    in_sheet        INTEGER NOT NULL DEFAULT 0, -- linkedin: written to the person's Cold Outreach row
     send_at         TEXT,                     -- UTC, once scheduled
     sent_message_id TEXT,
     error           TEXT,

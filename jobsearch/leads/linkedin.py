@@ -29,8 +29,9 @@ def _today_start(tz: str) -> str:
 
 
 def visits_today(conn, tz: str) -> dict:
-    """{x, x_follows, linkedin, follows}: X profiles opened, X follows tried, LinkedIn profiles opened
-    (reads + follow-only visits), LinkedIn follows tried, since local midnight."""
+    """{x, x_follows, linkedin, follows, sends}: X profiles opened, X follows tried, LinkedIn profiles
+    opened (reads + follow-only visits), LinkedIn follows tried, /outreach LinkedIn messages, since
+    local midnight."""
     start = _today_start(tz)
     one = lambda q: conn.execute(q, (start,) * q.count("?")).fetchone()[0]
     return {
@@ -46,6 +47,11 @@ def visits_today(conn, tz: str) -> dict:
         ),
         "follows": one(
             "SELECT COUNT(*) FROM lead_people WHERE li_follow IS NOT NULL AND li_follow_at >= ?"
+        ),
+        # /outreach LinkedIn messages share the LinkedIn budget
+        "sends": one(
+            "SELECT COUNT(*) FROM outreach_drafts WHERE channel = 'linkedin' "
+            "AND status IN ('sending', 'sent') AND send_at >= ?"
         ),
     }
 
@@ -139,7 +145,7 @@ def next_profile(
     stale = (datetime.now(UTC) - STALE).isoformat(timespec="seconds")
     if v["x"] < x_cap and not x_paused(conn, x_pause_until, tz) and (x := _next_x(conn, stale)):
         return {**x, "mode": "read", "follow": v["x_follows"] < x_follow_cap}
-    if v["linkedin"] >= daily_cap:
+    if v["linkedin"] + v["sends"] >= daily_cap:
         return None
     follow = v["follows"] < follow_cap
     row = conn.execute(

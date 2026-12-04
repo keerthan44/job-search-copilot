@@ -293,6 +293,266 @@ def test_routes(ssvc):
     assert client.delete(f"/outreach/drafts/{ok['id']}").status_code == 404
 
 
+def li_draft(svc, url="linkedin.com/in/ana-lopez?trk=x", **kw):
+    return osend.save_draft(
+        svc,
+        {
+            "channel": "linkedin",
+            "address": url,
+            "name": "Ana",
+            "company": "Sesame",
+            "body": "Hi {first_name}, short note.",
+            **kw,
+        },
+    )
+
+
+def test_a_linkedin_draft_has_no_subject_no_gmail_draft_and_a_clean_profile_url(ssvc):
+    d = li_draft(ssvc, body="Hi Ana, short note.")
+    assert d["channel"] == "linkedin" and d["subject"] == "" and d["gmail_draft_id"] is None
+    assert d["address"] == "https://www.linkedin.com/in/ana-lopez/"
+    assert not ssvc.fake_gmail.saved
+    with pytest.raises(osend.DraftError) as e:
+        li_draft(ssvc, url="https://x.com/ana")
+    assert e.value.field == "to"
+    with pytest.raises(osend.DraftError) as e:  # placeholders left are refused here too
+        li_draft(ssvc)
+    assert e.value.field == "first_name"
+    with pytest.raises(osend.DraftError):  # a draft can't switch channel
+        osend.save_draft(ssvc, {"id": d["id"], "address": "a@b.co", "subject": "s", "body": "b"})
+
+
+def test_linkedin_goes_to_the_extension_only_while_both_switches_are_on(ssvc):
+    lid, pid = a_lead(ssvc.conn)
+    d = li_draft(ssvc, body="Hi Ana.", lead_id=lid, person_id=pid)
+    held = li_draft(ssvc, url="https://www.linkedin.com/in/bo/", body="Hi Bo.")
+    osend.set_enabled(ssvc, held["id"], False)
+    e = draft(ssvc, address="bo@other.dev", company="Other", name="Bo")
+    now = et(2026, 11, 23, 7).astimezone(UTC)
+    plan = osend.schedule_all(ssvc, now, rng=random.Random(3))
+    assert plan["count"] == 2 and "1 LinkedIn message, " in plan["plan"]
+    assert osend._rows(ssvc.conn, "id = ?", (held["id"],))[0]["status"] == "draft"
+    send_at = datetime.fromisoformat(osend._rows(ssvc.conn, "id = ?", (d["id"],))[0]["send_at"])
+    job, wait = osend.next_linkedin(ssvc, now)
+    assert job is None and wait >= 60  # not due yet: the extension asks again then
+    # the email tick never touches LinkedIn drafts
+    osend.tick(ssvc, send_at + timedelta(seconds=5))
+    assert osend._rows(ssvc.conn, "id = ?", (d["id"],))[0]["status"] == "scheduled"
+
+    osend.set_channel(ssvc, "linkedin", False)
+    assert osend.next_linkedin(ssvc, send_at + timedelta(seconds=5)) == (None, None)
+    osend.set_channel(ssvc, "linkedin", True)
+    job, _ = osend.next_linkedin(ssvc, send_at + timedelta(seconds=5))
+    assert job["draft_id"] == d["id"] and job["url"] == "https://www.linkedin.com/in/ana-lopez/"
+    assert job["text"] == "Hi Ana." and job["mode"] == "message"
+    assert osend.next_linkedin(ssvc, send_at + timedelta(seconds=6))[0] is None  # handed out once
+
+    assert osend.linkedin_result(ssvc, d["id"], {"ok": True, "via": "note"})["status"] == "sent"
+    row = osend._rows(ssvc.conn, "id = ?", (d["id"],))[0]
+    assert row["status"] == "sent" and row["via"] == "note"
+    assert ssvc.conn.execute("SELECT contacted_at FROM leads WHERE id = ?", (lid,)).fetchone()[0]
+    rows = [
+        [c.get("userEnteredValue", {}).get("stringValue") for c in r]
+        for r in ssvc.fake_sheets.cells["Cold Outreach"]
+    ]
+    assert len(rows) == 2  # Bo (email) and Ana (LinkedIn only): one row each, no extra rows
+    ana = next(r for r in rows if r[0] == "Sesame")
+    assert ana[1] == "" and ana[2].startswith(
+        "https://www.linkedin.com/in/ana-lopez/ (connection note, "
+    )
+    assert ana[5] == ""  # LinkedIn replies aren't watched: not "No"
+    assert not ssvc.conn.execute(  # not a logged email: no follow-ups, no reply checks
+        "SELECT COUNT(*) FROM sent_emails WHERE address LIKE '%linkedin%'"
+    ).fetchone()[0]
+    assert osend._rows(ssvc.conn, "id = ?", (e["id"],))[0]["status"] == "sent"
+
+
+def _send_li(svc, d, via="message"):
+    with svc.lock:
+        svc.conn.execute(
+            "UPDATE outreach_drafts SET status = 'sending', updated_at = ? WHERE id = ?",
+            (now_utc(), d["id"]),
+        )
+    assert osend.linkedin_result(svc, d["id"], {"ok": True, "via": via})["status"] == "sent"
+
+
+def _sheet(svc):
+    return [
+        [c.get("userEnteredValue", {}).get("stringValue") for c in r]
+        for r in svc.fake_sheets.cells.get("Cold Outreach", [])
+    ]
+
+
+@pytest.mark.parametrize("linkedin_first", [True, False])
+def test_one_person_on_both_channels_is_one_row_with_the_linkedin_column(ssvc, linkedin_first):
+    """Same founder, an email and a LinkedIn message (same text or not): one Cold Outreach row."""
+    lid, pid = a_lead(ssvc.conn)
+    e = draft(ssvc, lead_id=lid, person_id=pid)
+    li = li_draft(ssvc, body="A different, shorter text.", lead_id=lid, person_id=pid)
+    assert e["body"] != li["body"]  # each channel keeps its own text
+
+    def send_email():
+        osend.send_one(ssvc, osend._rows(ssvc.conn, "id = ?", (e["id"],))[0])
+
+    if linkedin_first:
+        _send_li(ssvc, li, "inmail")
+        assert len(_sheet(ssvc)) == 1 and _sheet(ssvc)[0][1] == ""  # no email yet
+        send_email()
+    else:
+        send_email()
+        _send_li(ssvc, li, "inmail")
+    (row,) = _sheet(ssvc)
+    assert row[0] == "Sesame" and row[1] == "ana.lopez@gmail.com"
+    assert row[2].startswith("https://www.linkedin.com/in/ana-lopez/ (InMail, ")
+    assert row[5] == "No"  # the email's reply status
+
+
+def test_linkedin_failures_and_unanswered_sends(ssvc, monkeypatch):
+    monkeypatch.setattr(osend, "LATE_MINUTES", 10**6)  # no re-plan: this is about failures
+    now = et(2026, 11, 23, 7).astimezone(UTC)
+    ids = [
+        li_draft(ssvc, url=f"https://www.linkedin.com/in/p{i}/", body="Hi.")["id"] for i in range(4)
+    ]
+    osend.schedule_all(ssvc, now, rng=random.Random(5))
+    later = et(2026, 11, 23, 9, 30).astimezone(UTC)
+    job, _ = osend.next_linkedin(ssvc, later)
+    # no answer for 30 min: failed, never handed out again by itself (it may have gone out)
+    stale = job["draft_id"]
+    for _ in range(3):
+        job, _ = osend.next_linkedin(ssvc, later + timedelta(minutes=31))
+        assert job["draft_id"] != stale
+        osend.linkedin_result(
+            ssvc, job["draft_id"], {"ok": False, "error": "No InMail credits left"}
+        )
+    assert osend.switches(ssvc)["linkedin"] is False  # 3 in a row: LinkedIn switched off
+    assert "switched off" in ssvc.slack.posts[-1]["text"]
+    assert "Check the profile" in osend._rows(ssvc.conn, "id = ?", (stale,))[0]["error"]
+    assert [r["status"] for r in osend._rows(ssvc.conn, "id IN (?, ?, ?, ?)", tuple(ids))] == [
+        "failed"
+    ] * 4
+
+
+def test_an_unanswered_linkedin_send_is_never_sent_again_even_after_a_late_replan(ssvc):
+    """Chrome off for hours: the late re-plan re-times scheduled drafts only, never a failed one
+    (it may have gone out) and never a new draft written after Send all."""
+    now = et(2026, 11, 23, 7).astimezone(UTC)
+    ids = [
+        li_draft(ssvc, url=f"https://www.linkedin.com/in/p{i}/", body="Hi.")["id"] for i in range(3)
+    ]
+    osend.schedule_all(ssvc, now, rng=random.Random(5))
+    first = min(datetime.fromisoformat(r["send_at"]) for r in osend._rows(ssvc.conn))
+    job, _ = osend.next_linkedin(ssvc, first + timedelta(seconds=1))
+    stale = job["draft_id"]
+    late_new = li_draft(ssvc, url="https://www.linkedin.com/in/new/", body="Hi.")["id"]
+    later = et(2026, 11, 23, 14).astimezone(
+        UTC
+    )  # hours later: stale is failed, the rest re-planned
+    handed = []
+    for step in range(48 * 60):  # the next two days, a minute at a time
+        job, _ = osend.next_linkedin(ssvc, later + timedelta(minutes=step))
+        if job:
+            handed.append(job["draft_id"])
+            osend.linkedin_result(ssvc, job["draft_id"], {"ok": True, "via": "note"})
+    assert sorted(handed) == sorted(set(ids) - {stale})
+    assert osend._rows(ssvc.conn, "id = ?", (stale,))[0]["status"] == "failed"
+    assert osend._rows(ssvc.conn, "id = ?", (late_new,))[0]["status"] == "draft"
+
+
+def test_a_linkedin_send_answered_after_the_cut_off_counts_as_sent(ssvc):
+    lid, pid = a_lead(ssvc.conn)
+    d = li_draft(ssvc, body="Hi.", lead_id=lid, person_id=pid)
+    now = et(2026, 11, 23, 7).astimezone(UTC)
+    osend.schedule_all(ssvc, now, rng=random.Random(1))
+    due = datetime.fromisoformat(osend._rows(ssvc.conn, "id = ?", (d["id"],))[0]["send_at"])
+    assert osend.next_linkedin(ssvc, due)[0]["draft_id"] == d["id"]
+    osend.next_linkedin(ssvc, due + timedelta(minutes=31))  # cut-off: failed
+    assert osend._rows(ssvc.conn, "id = ?", (d["id"],))[0]["status"] == "failed"
+    # a late failure report isn't counted twice; a late success is recorded
+    osend.linkedin_result(ssvc, d["id"], {"ok": False, "error": "x"})
+    assert (
+        ssvc.conn.execute(
+            "SELECT value FROM sync_state WHERE key = 'outreach_linkedin_fails'"
+        ).fetchone()
+        is None
+    )
+    assert osend.linkedin_result(ssvc, d["id"], {"ok": True, "via": "message"})["status"] == "sent"
+    assert ssvc.conn.execute("SELECT contacted_at FROM leads WHERE id = ?", (lid,)).fetchone()[0]
+
+
+def test_switching_off_after_send_all_holds_scheduled_drafts(ssvc):
+    now = et(2026, 11, 23, 7).astimezone(UTC)
+    li = li_draft(ssvc, body="Hi.")
+    e = draft(ssvc, address="bo@other.dev", company="Other", name="Bo")
+    osend.schedule_all(ssvc, now, rng=random.Random(2))
+    # just after both are due
+    end = max(datetime.fromisoformat(r["send_at"]) for r in osend._rows(ssvc.conn)) + timedelta(
+        seconds=1
+    )
+    osend.set_enabled(ssvc, li["id"], False)
+    osend.set_channel(ssvc, "email", False)
+    assert osend.next_linkedin(ssvc, end)[0] is None
+    assert osend.tick(ssvc, end)["sent"] == 0 and not ssvc.fake_gmail.sent_by_api
+    assert {r["status"] for r in osend._rows(ssvc.conn)} == {"scheduled"}  # held, not dropped
+    osend.set_channel(ssvc, "email", True)
+    ssvc.fake_gmail.now = end
+    assert osend.tick(ssvc, end)["sent"] == 1
+    assert osend._rows(ssvc.conn, "id = ?", (e["id"],))[0]["status"] == "sent"
+
+
+def test_linkedin_sends_use_the_linkedin_visit_budget_and_their_own_cap(ssvc):
+    from jobsearch.leads import linkedin
+
+    ssvc.cfg.raw.setdefault("outreach", {})["linkedin_send"] = {"daily_cap": 2}
+    lid, pid = a_lead(ssvc.conn)
+    ssvc.conn.execute(
+        "UPDATE lead_people SET linkedin = 'https://www.linkedin.com/in/ana', linkedin_status = 'todo' WHERE id = ?",
+        (pid,),
+    )
+    for i in range(3):
+        li_draft(ssvc, url=f"https://www.linkedin.com/in/p{i}/", body="Hi.")
+    plan = osend.schedule_all(ssvc, et(2026, 11, 23, 7).astimezone(UTC), rng=random.Random(3))
+    assert [d["count"] for d in plan["days"]] == [2, 1]  # 2 on Monday, the third on Tuesday
+    client = TestClient(create_app(ssvc))
+    # no send due yet: a profile read, and nothing tells the extension to wait
+    with ssvc.lock:
+        ssvc.conn.execute(
+            "UPDATE outreach_drafts SET status = 'sent', send_at = ? WHERE id IN (SELECT id FROM outreach_drafts LIMIT 2)",
+            (now_utc(),),
+        )
+    assert linkedin.visits_today(ssvc.conn, ssvc.cfg.tz)["sends"] == 2
+    with ssvc.lock:
+        assert (
+            linkedin.next_profile(ssvc.conn, ssvc.cfg.tz, daily_cap=2) is None
+        )  # 2 sends used it up
+        assert linkedin.next_profile(ssvc.conn, ssvc.cfg.tz, daily_cap=3)["person_id"] == pid
+    nxt = client.get("/leads/linkedin/next").json()
+    assert nxt["person_id"] is None and nxt["wait_s"] >= 60  # cap 80 not hit; Ana handed out above
+
+
+def test_switch_and_enabled_routes(ssvc):
+    client = TestClient(create_app(ssvc))
+    assert client.post("/outreach/switch/linkedin", json={"on": False}).json() == {
+        "email": True,
+        "linkedin": False,
+    }
+    assert client.post("/outreach/switch/fax", json={"on": False}).status_code == 404
+    d = client.post(
+        "/outreach/drafts",
+        json={"channel": "linkedin", "address": "linkedin.com/in/a", "body": "Hi"},
+    ).json()
+    assert (
+        client.post(f"/outreach/drafts/{d['id']}/enabled", json={"on": False}).json()["enabled"]
+        == 0
+    )
+    assert client.get("/outreach/data").json()["switches"]["linkedin"] is False
+    assert (
+        client.post("/outreach/linkedin/result", json={"draft_id": d["id"], "ok": True}).json()[
+            "ok"
+        ]
+        is False
+    )
+
+
 def test_only_outreach_send_can_send_email():
     """Gmail's API sends through messages().send() or drafts().send(); httpx's Client.send is not mail."""
     root = Path(__file__).resolve().parents[1] / "jobsearch"
@@ -380,7 +640,7 @@ def test_outreach_page_in_a_browser(served_outreach):
         page.get_by_role("button", name="Save draft").click()
         page.wait_for_selector("#drafts tbody tr")
         page.wait_for_function(
-            "document.getElementById('status').textContent.startsWith('Saved the draft')"
+            "document.getElementById('status').textContent.startsWith('Saved the email to ana@sesame.com')"
         )
         row = svc.conn.execute("SELECT * FROM outreach_drafts").fetchone()
         assert (
@@ -400,7 +660,7 @@ def test_outreach_page_in_a_browser(served_outreach):
         send.click()
         page.get_by_role("button", name="Confirm and schedule").click()
         page.wait_for_function(
-            "document.getElementById('status').textContent.startsWith('Scheduled 1 email')"
+            "document.getElementById('status').textContent.startsWith('Scheduled 1 message')"
         )
         assert page.evaluate("document.activeElement.id") == "send-all"
         assert page.locator("#plan-days li").count() == 1
@@ -439,4 +699,128 @@ def test_outreach_page_in_a_browser(served_outreach):
         page.wait_for_selector("#leads > li")
         assert "Draft saved, not sent yet." in page.locator(".draft-note").inner_text()
         assert page.get_by_role("link", name="Edit draft to Ana Lopez at Sesame").count() == 1
+
+        # The same founder on LinkedIn too, with a different, shorter text: a second draft.
+        svc.conn.execute(
+            "UPDATE lead_people SET linkedin = 'https://www.linkedin.com/in/ana-lopez' WHERE id = ?",
+            (pid,),
+        )
+        page.goto(base + "/outreach")
+        page.wait_for_selector("#drafts tbody tr")
+        page.get_by_role("checkbox", name="LinkedIn message").check()
+        assert (
+            page.locator("#linkedin-field").is_visible()
+            and page.locator("#same-field").is_visible()
+        )
+        page.get_by_label("Send the same text on LinkedIn").uncheck()
+        assert page.locator("#li_body").is_visible()
+        page.get_by_role("checkbox", name="Email", exact=True).uncheck()
+        assert (
+            page.locator("#subject-field").is_hidden()
+            and page.locator("#li_body-field").is_hidden()
+        )
+        page.fill("#linkedin", "linkedin.com/in/ana-lopez")
+        page.fill("#first_name", "Ana")
+        page.fill("#company", "Sesame")
+        page.focus("#body")  # leaving Company refills an unedited body from the template first
+        page.fill("#body", "Hi Ana, short one.")
+        assert "18 of 300" in page.locator("#body-count").inner_text()
+        page.get_by_role("button", name="Save draft").click()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('Saved the LinkedIn message')"
+        )
+        rows = svc.conn.execute(
+            "SELECT channel, address, subject, body FROM outreach_drafts ORDER BY id"
+        ).fetchall()
+        assert [r["channel"] for r in rows] == ["email", "linkedin"]
+        assert (
+            rows[1]["address"] == "https://www.linkedin.com/in/ana-lopez/"
+            and rows[1]["subject"] == ""
+        )
+        assert rows[1]["body"] == "Hi Ana, short one." != rows[0]["body"]
+
+        # The leads page's LinkedIn link opens the open LinkedIn draft for editing.
+        page.goto(base + "/outreach?" + f"lead={lid}&person={pid}&channel=linkedin")
+        page.wait_for_function(
+            "document.activeElement && document.activeElement.id === 'compose-heading'"
+        )
+        assert (
+            page.evaluate("document.activeElement.id") == "compose-heading"
+        )  # the existing one, to edit
+
+        # Switches: LinkedIn sending off holds its draft; a draft's own switch holds just it.
+        page.get_by_role("button", name="Cancel editing").click()
+        page.get_by_role("switch", name="Send LinkedIn messages").uncheck()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('LinkedIn sending is off')"
+        )
+        assert osend.switches(svc)["linkedin"] is False
+        assert (
+            "On hold: LinkedIn sending is off"
+            in page.locator("#drafts tbody tr").nth(1).inner_text()
+        )
+        assert page.get_by_role("button", name="Send all unsent drafts (1)").count() == 1
+        page.get_by_role("switch", name="Send the draft to Ana, ana@sesame.com").uncheck()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.includes('is on hold')"
+        )
+        assert (
+            svc.conn.execute(
+                "SELECT enabled FROM outreach_drafts WHERE channel = 'email'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert page.get_by_role("button", name="Send all unsent drafts (0)").count() == 1
+
+        # Both channels at once with the same text: one Save makes two drafts.
+        page.get_by_role("checkbox", name="Email", exact=True).check()
+        page.get_by_role("checkbox", name="LinkedIn message").check()
+        assert page.get_by_label("Send the same text on LinkedIn").is_checked()
+        page.fill("#to", "bo@other.dev")
+        page.fill("#linkedin", "https://www.linkedin.com/in/bo-ray/")
+        page.fill("#first_name", "Bo")
+        page.fill("#company", "Other")
+        page.focus("#body")
+        page.fill("#body", "Hi Bo, same text on both.")
+        page.get_by_role("button", name="Save draft").click()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('Saved the email to bo@other.dev')"
+        )
+        bo = svc.conn.execute(
+            "SELECT channel, body FROM outreach_drafts WHERE name = 'Bo' ORDER BY id"
+        ).fetchall()
+        assert [(r["channel"], r["body"]) for r in bo] == [
+            ("email", "Hi Bo, same text on both."),
+            ("linkedin", "Hi Bo, same text on both."),
+        ]
         browser.close()
+
+
+def test_the_send_loop_survives_a_failure_and_runs_on_its_own(monkeypatch):
+    """Sending has its own thread (cli._send_loop), not the email sync's loop, so a slow sync
+    can't hold scheduled emails back; one failed pass doesn't stop it."""
+    from jobsearch import cli
+
+    calls = []
+
+    def tick(svc):
+        calls.append(svc)
+        if len(calls) == 1:
+            raise RuntimeError("gmail down")
+        return {"sent": 1}
+
+    class Stop(BaseException):
+        pass
+
+    def sleep(_):
+        if len(calls) >= 3:
+            raise Stop
+
+    monkeypatch.setattr(osend, "tick", tick)
+    monkeypatch.setattr(cli.time, "sleep", sleep)
+    with pytest.raises(Stop):
+        cli._send_loop("svc")
+    assert calls == ["svc"] * 3
+    import inspect
+
+    assert "outreach_send" not in inspect.getsource(cli._background)  # not in the email sync loop

@@ -1,5 +1,6 @@
-// Cold emails page. Write first emails, saved as Gmail drafts; "Send all unsent drafts" gives
-// them send times on US weekday mornings and the server sends them then. Built with textContent only.
+// Cold outreach page. Write first emails (saved as Gmail drafts) or first LinkedIn messages; "Send all
+// unsent drafts" gives them send times on US weekday mornings. The server sends the emails, the
+// extension the LinkedIn messages. Each channel and each draft has a Send switch. Built with textContent only.
 (() => {
   const $ = (id) => document.getElementById(id);
   const form = $("compose");
@@ -9,7 +10,7 @@
   const undoBtn = $("undo");
   const sendAll = $("send-all");
   const stopBtn = $("stop");
-  const FIELDS = ["to", "first_name", "company", "subject", "body"];
+  const FIELDS = ["to", "linkedin", "first_name", "company", "subject", "body", "li_body"];
 
   let data = { drafts: [], versions: [], subjects: [], leads: [], my_name: "" };
   let editing = null;          // the draft being edited
@@ -20,6 +21,12 @@
   let lastPaused = "";
   let failedSeen = new Set();
   let sayTimer = null;
+  const NOTE_MAX = 300;
+  const box = (c) => form.querySelector(`input[name=channel][value=${c}]`);
+  const wants = () => ({ email: box("email").checked, linkedin: box("linkedin").checked });
+  // both channels and "same text" off: LinkedIn has its own box; otherwise the main one
+  const ownLinkedInText = () => { const w = wants(); return w.email && w.linkedin && !$("same").checked; };
+  const liBox = () => (ownLinkedInText() ? "li_body" : "body");
 
   const say = (msg) => {
     clearTimeout(sayTimer);
@@ -111,9 +118,15 @@
       else input.removeAttribute("aria-describedby");
       if (err) { err.hidden = true; err.textContent = ""; }
     }
+    $("channel-error").hidden = true;
   }
 
   function showError(field, message) {
+    if (field === "channel") {
+      $("channel-error").textContent = message;
+      $("channel-error").hidden = false;
+      return box("email").focus();
+    }
     const f = FIELDS.includes(field) ? field : "body";
     const input = $(f);
     const err = $(`${f}-error`);
@@ -125,7 +138,49 @@
     input.focus();
   }
 
+  function setChannels(list, locked) {
+    for (const c of ["email", "linkedin"]) {
+      box(c).checked = list.includes(c);
+      box(c).disabled = !!locked;
+    }
+    $("channel-hint").textContent = locked
+      ? "A saved draft keeps its channel. To also reach them on the other one, write a new draft."
+      : "LinkedIn: sent from your Chrome by the job tracker extension, as a free message if possible, else a "
+        + "connection note (up to 300 characters), else an InMail.";
+    applyChannel();
+  }
+
+  function applyChannel() {
+    const w = wants();
+    $("to-field").hidden = !w.email;
+    $("linkedin-field").hidden = !w.linkedin;
+    $("subject-field").hidden = !w.email;
+    $("body-label").textContent = w.email ? "Email body" : "Message";
+    $("same-field").hidden = !(w.email && w.linkedin);
+    $("li_body-field").hidden = !ownLinkedInText();
+    if (ownLinkedInText() && !$("li_body").value.trim()) $("li_body").value = $("body").value;  // start from the email
+    $("body-count").hidden = !w.linkedin || ownLinkedInText();
+    countChars(false);
+  }
+
+  let wasOver = false;
+  function countChars(announce = true) {
+    const n = $(liBox()).value.trim().length;
+    const over = n > NOTE_MAX;
+    const out = $(liBox() === "body" ? "body-count" : "li_body-count");
+    out.textContent = over
+      ? `LinkedIn: ${n} characters, over ${NOTE_MAX}, so it goes as an InMail (it uses a credit) unless a free message is possible.`
+      : `LinkedIn: ${n} of ${NOTE_MAX} characters, fits a connection note.`;
+    out.classList.toggle("over", over);
+    if (announce && wants().linkedin && over !== wasOver) {
+      say(over ? `Over ${NOTE_MAX} characters: the LinkedIn message goes as an InMail, not a connection note.`
+        : `Back under ${NOTE_MAX} characters: the LinkedIn message fits a connection note.`);
+    }
+    wasOver = over;
+  }
+
   function newDraft(focusHeading = false) {
+    const keep = ["email", "linkedin"].filter((c) => box(c).checked && !box(c).disabled);
     editing = null;
     form.reset();
     clearErrors();
@@ -133,22 +188,27 @@
     $("company-link").textContent = "";
     fillSelects();
     $("body").value = versionText($("version").value);
+    $("li_body").value = "";
     bodyEdited = false;
     heading.textContent = "New draft";
     $("save").textContent = "Save draft";
     $("cancel-edit").hidden = true;
+    setChannels(keep.length ? keep : ["email"], false);
     if (focusHeading) heading.focus();
   }
 
   function startEdit(d) {
     editing = d;
     clearErrors();
-    $("to").value = d.address;
+    const li = d.channel === "linkedin";
+    setChannels([li ? "linkedin" : "email"], true);
+    $(li ? "linkedin" : "to").value = d.address;
     $("first_name").value = d.name || "";
     $("company").value = d.company || "";
     setLink(d.lead_id ? { lead_id: d.lead_id, person_id: d.person_id } : null);
     if (d.variant && data.versions.some((v) => v.name === d.variant)) $("version").value = d.variant;
-    if (d.subject_pick && data.subjects.some((s) => s.subject === d.subject_pick)) $("subject").value = d.subject_pick;
+    if (li) { /* no subject */ }
+    else if (d.subject_pick && data.subjects.some((s) => s.subject === d.subject_pick)) $("subject").value = d.subject_pick;
     else {  // a subject written by hand: keep it as its own option
       const opt = el("option", { value: d.subject, text: `${d.subject} (this draft)` });
       $("subject").prepend(opt);
@@ -156,7 +216,8 @@
     }
     $("body").value = d.body;
     bodyEdited = true;
-    heading.textContent = `Editing the draft to ${d.name || d.address}`;
+    countChars(false);
+    heading.textContent = `Editing the ${li ? "LinkedIn message" : "draft"} to ${d.name || d.address}`;
     $("save").textContent = "Save changes";
     $("cancel-edit").hidden = false;
     heading.scrollIntoView({ block: "start" });
@@ -173,6 +234,11 @@
 
   // -- the drafts table -------------------------------------------------------------------
   const OPEN = ["draft", "scheduled", "failed"];
+  const VIA = { message: "a message", note: "a connection note", inmail: "an InMail" };
+  const chName = (d) => (d.channel === "linkedin" ? "LinkedIn" : "Email");
+  const held = (d) => !d.enabled ? "this draft's Send switch is off"
+    : !data.switches?.[d.channel || "email"] ? `${chName(d)} sending is off` : "";
+  const sendable = (d) => OPEN.includes(d.status) && !held(d);
 
   function statusCell(d) {
     const td = el("td", { "data-cell": "status" });
@@ -185,19 +251,28 @@
     td.replaceChildren();
     if (d.status === "draft") td.append("Draft");
     else if (d.status === "scheduled") td.append("Scheduled: ", when(d.send_at));
-    else if (d.status === "sent") td.append("Sent", d.send_at ? ": " : "", d.send_at ? when(d.send_at) : "");
-    else if (d.status === "failed") td.append(`Failed: ${d.error || "Gmail error"}. It's tried again when you press Send all unsent drafts.`);
+    else if (d.status === "sending") td.append("Sending now from your Chrome.");
+    else if (d.status === "sent") td.append(d.via ? `Sent as ${VIA[d.via] || d.via}` : "Sent", d.send_at ? ": " : "", d.send_at ? when(d.send_at) : "");
+    else if (d.status === "failed") td.append(`Failed: ${d.error || (d.channel === "linkedin" ? "LinkedIn error" : "Gmail error")}. It's tried again when you press Send all unsent drafts.`);
     else if (d.status === "gone") td.append("Deleted in Gmail, so it won't be sent.");
+    if (OPEN.includes(d.status) && held(d)) td.append(` On hold: ${held(d)}.`);
   }
 
   function row(d) {
     const tr = el("tr", { "data-id": String(d.id) });
     tr.append(el("th", { scope: "row" }, el("span", { text: d.name || d.address }),
                  d.name ? el("span", { class: "addr", text: d.address }) : null));
-    tr.append(el("td", { text: d.company || "" }), el("td", { text: d.subject || "(no subject)" }), statusCell(d));
+    tr.append(el("td", { text: d.company || "" }), el("td", { text: chName(d) }),
+              el("td", { text: d.subject || (d.channel === "linkedin" ? "None (LinkedIn)" : "(no subject)") }), statusCell(d));
     const td = el("td");
     const box = el("div", { class: "row-actions" });
     const who = `draft to ${d.name ? `${d.name}, ` : ""}${d.address}`;
+    if (OPEN.includes(d.status)) {
+      const sw = el("input", { type: "checkbox", role: "switch" });
+      sw.checked = !!d.enabled;
+      sw.addEventListener("change", () => toggleDraft(d, sw));
+      box.append(el("label", {}, sw, "Send", hidden(` the ${who}`)));
+    }
     if (OPEN.includes(d.status)) {
       const edit = el("button", { type: "button", "data-focus": "edit" }, "Edit", hidden(` ${who}`));
       edit.addEventListener("click", () => startEdit(d));
@@ -221,13 +296,53 @@
   }
 
   function updateButtons() {
-    const unsent = data.drafts.filter((d) => OPEN.includes(d.status)).length;
+    const unsent = data.drafts.filter(sendable).length;
     const scheduled = data.drafts.filter((d) => d.status === "scheduled").length;
     sendAll.textContent = `Send all unsent drafts (${unsent})`;
     sendAll.setAttribute("aria-disabled", String(unsent === 0));
     stopBtn.textContent = `Stop scheduled sends (${scheduled})`;
     stopBtn.setAttribute("aria-disabled", String(scheduled === 0));
     $("pause-note").hidden = !data.paused;
+    for (const c of ["email", "linkedin"]) {
+      const sw = $(`switch-${c}`);
+      if (document.activeElement !== sw && data.switches) sw.checked = !!data.switches[c];
+    }
+  }
+
+  async function toggleDraft(d, sw) {
+    const on = sw.checked;
+    try {
+      const saved = await api("POST", `/outreach/drafts/${d.id}/enabled`, { on });
+      Object.assign(d, saved);
+      fillStatus(tbody.querySelector(`tr[data-id="${d.id}"] [data-cell=status]`), d);
+      updateButtons();
+      say(on ? `The ${chName(d)} draft to ${d.name || d.address} can be sent.`
+        : `The ${chName(d)} draft to ${d.name || d.address} is on hold. It won't be sent until you switch it on.`);
+    } catch (e) {
+      sw.checked = !on;
+      say(`Error: couldn't change the switch for ${d.name || d.address} (${e.message}). Nothing changed.`);
+    }
+  }
+
+  for (const c of ["email", "linkedin"]) {
+    $(`switch-${c}`).addEventListener("change", async (ev) => {
+      const sw = ev.target;
+      const on = sw.checked;
+      const what = c === "email" ? "Email" : "LinkedIn";
+      try {
+        data.switches = await api("POST", `/outreach/switch/${c}`, { on });
+        for (const d of data.drafts) {
+          const td = tbody.querySelector(`tr[data-id="${d.id}"] [data-cell=status]`);
+          if (td) fillStatus(td, d);
+        }
+        updateButtons();
+        say(on ? `${what} sending is on. Scheduled ${what === "Email" ? "emails" : "messages"} go out at their times.`
+          : `${what} sending is off. Its drafts wait, scheduled ones too.`);
+      } catch (e) {
+        sw.checked = !on;
+        say(`Error: couldn't switch ${what} sending (${e.message}). Nothing changed.`);
+      }
+    });
   }
 
   function focusAfterRemoval(index) {
@@ -289,14 +404,14 @@
     try {
       const saved = await api("POST", "/outreach/drafts", {
         lead_id: d.lead_id, person_id: d.person_id, address: d.address, name: d.name, company: d.company,
-        subject: d.subject, body: d.body, variant: d.variant, subject_pick: d.subject_pick });
+        subject: d.subject, body: d.body, variant: d.variant, subject_pick: d.subject_pick, channel: d.channel });
       data.drafts.push(saved);
       lastDeleted = null;
       undoBtn.hidden = true;
       render();
       const back = tbody.querySelector(`tr[data-id="${saved.id}"] [data-focus=edit]`);
       (back || $("drafts-caption")).focus();
-      say(`The draft to ${d.address} is back, here and in Gmail Drafts.`);
+      say(`The draft to ${d.address} is back${d.channel === "linkedin" ? "" : ", here and in Gmail Drafts"}.`);
     } catch (e) {
       say(`Error: couldn't bring the draft back (${e.message}).`);
     } finally {
@@ -305,36 +420,68 @@
   });
 
   // -- saving ----------------------------------------------------------------------------
+  // One person, one or both channels: each channel is its own draft, with the same or a different text.
+  function payloadFor(c) {
+    const li = c === "linkedin";
+    const subjectTemplate = li ? "" : $("subject").value;
+    return {
+      channel: c, id: editing?.id ?? null, lead_id: link?.lead_id ?? null, person_id: link?.person_id ?? null,
+      address: $(li ? "linkedin" : "to").value.trim(), name: $("first_name").value.trim(),
+      company: $("company").value.trim(), subject: fill(subjectTemplate),
+      body: fill($(li ? liBox() : "body").value), variant: $("version").value || null,
+      subject_pick: !li && data.subjects.some((s) => s.subject === subjectTemplate) ? subjectTemplate : null,
+    };
+  }
+  // the server names the generic fields; on a LinkedIn draft they're the LinkedIn ones
+  const fieldFor = (c, f) => (c !== "linkedin" ? f : f === "to" ? "linkedin" : f === "body" ? liBox() : f);
+
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (busy) return;
     clearErrors();
-    const address = $("to").value.trim();
-    if (!address) return showError("to", "Error: To is empty. Enter the email address, e.g. name@company.com.");
-    const subjectTemplate = $("subject").value;
-    const payload = {
-      id: editing?.id ?? null, lead_id: link?.lead_id ?? null, person_id: link?.person_id ?? null, address,
-      name: $("first_name").value.trim(), company: $("company").value.trim(), subject: fill(subjectTemplate),
-      body: fill($("body").value), variant: $("version").value || null,
-      subject_pick: data.subjects.some((s) => s.subject === subjectTemplate) ? subjectTemplate : null,
-    };
+    const w = wants();
+    const chans = ["email", "linkedin"].filter((c) => w[c]);
+    if (!chans.length) return showError("channel", "Error: pick Email, LinkedIn message or both.");
+    if (w.email && !$("to").value.trim()) return showError("to", "Error: To is empty. Enter the email address, e.g. name@company.com.");
+    if (w.linkedin && !$("linkedin").value.trim()) {
+      return showError("linkedin", "Error: the profile link is empty. Paste it, e.g. https://www.linkedin.com/in/their-name/.");
+    }
     busy = true;
     $("save").setAttribute("aria-disabled", "true");
     say("Saving…");
+    const done = [];
     try {
-      const saved = await api("POST", "/outreach/drafts", payload);
-      const i = data.drafts.findIndex((x) => x.id === saved.id);
-      if (i >= 0) data.drafts[i] = saved; else data.drafts.push(saved);
+      for (const c of chans) {
+        let saved;
+        try {
+          saved = await api("POST", "/outreach/drafts", payloadFor(c));
+        } catch (e) {
+          e.channel = c;
+          throw e;
+        }
+        const i = data.drafts.findIndex((x) => x.id === saved.id);
+        if (i >= 0) data.drafts[i] = saved; else data.drafts.push(saved);
+        done.push(saved);
+      }
       render();
-      if (editing) {
-        endEdit(`Saved your changes to the draft to ${saved.address}. Gmail Drafts has them too.`);
-      } else {
+      const said = done.map((d) => (d.channel === "linkedin" ? `the LinkedIn message to ${d.address}`
+        : `the email to ${d.address} (in Gmail Drafts too)`)).join(" and ");
+      if (editing) endEdit(`Saved your changes to ${said}.`);
+      else {
         newDraft();
-        say(`Saved the draft to ${saved.address}. It's in Gmail Drafts too. ${unsentCount()} unsent.`);
+        say(`Saved ${said}. ${unsentCount()} unsent.`);
       }
     } catch (e) {
-      if (e.status === 400 && e.field) showError(e.field, e.message);
-      else say(`Error: couldn't save (${e.message}). Nothing was saved.`);
+      if (done.length) {  // the email went in; don't make it twice on the next Save
+        render();
+        box(done[0].channel).checked = false;
+        applyChannel();
+      }
+      const first = done.length ? `Saved the ${done[0].channel} draft, but not the LinkedIn message. ` : "";
+      if (e.status === 400 && e.field) {
+        showError(fieldFor(e.channel, e.field), first + e.message);
+        if (first) say(first + "Fix it and press Save again: only the LinkedIn message is left.");
+      } else say(`Error: couldn't save (${e.message}). ${first || "Nothing was saved."}`);
     } finally {
       busy = false;
       $("save").removeAttribute("aria-disabled");
@@ -342,9 +489,24 @@
   });
 
   const unsentCount = () => data.drafts.filter((d) => OPEN.includes(d.status)).length;
+  for (const c of ["email", "linkedin"]) {
+    box(c).addEventListener("change", () => {
+      applyChannel();
+      const w = wants();
+      say(w.email && w.linkedin ? "Email and LinkedIn message: a profile link field and a Same text switch were added."
+        : w.linkedin ? "LinkedIn message only: no subject; paste the profile link."
+        : w.email ? "Email only." : "Nothing picked: choose Email, LinkedIn message or both.");
+    });
+  }
+  $("same").addEventListener("change", () => {
+    applyChannel();
+    say($("same").checked ? "LinkedIn gets the same text as the email."
+      : "A LinkedIn message box was added after this switch, starting from the email text.");
+  });
+  $("li_body").addEventListener("input", () => countChars());
 
   $("cancel-edit").addEventListener("click", () => endEdit("Stopped editing. The draft is unchanged."));
-  $("body").addEventListener("input", () => { bodyEdited = true; });
+  $("body").addEventListener("input", () => { bodyEdited = true; countChars(); });
   for (const f of ["first_name", "company"]) {  // the template's names follow the fields until you edit the text
     $(f).addEventListener("change", () => { if (!bodyEdited) $("body").value = fill(versionText($("version").value)); });
   }
@@ -384,10 +546,15 @@
 
   // -- Send all / Stop ----------------------------------------------------------------------
   sendAll.addEventListener("click", () => {
-    const n = unsentCount();
-    if (n === 0) return say("There are no unsent drafts.");
-    $("confirm-heading").textContent = `Schedule ${n} email${n === 1 ? "" : "s"}?`;
-    $("confirm-text").textContent = `${n} unsent draft${n === 1 ? "" : "s"} will be sent from your Gmail, a few at a time.`;
+    const ready = data.drafts.filter(sendable);
+    const n = ready.length;
+    if (n === 0) return say("There are no unsent drafts with their switches on.");
+    const li = ready.filter((d) => d.channel === "linkedin").length;
+    const em = n - li;
+    const parts = [em ? `${em} email${em === 1 ? "" : "s"} from your Gmail` : "",
+                   li ? `${li} LinkedIn message${li === 1 ? "" : "s"} from your Chrome` : ""].filter(Boolean);
+    $("confirm-heading").textContent = `Schedule ${n} message${n === 1 ? "" : "s"}?`;
+    $("confirm-text").textContent = `These will be sent, a few at a time: ${parts.join(" and ")}.`;
     $("confirm").hidden = false;
     $("confirm-heading").focus();
   });
@@ -410,7 +577,7 @@
       $("plan").hidden = plan.count === 0;
       await refresh(false);
       say(plan.count
-        ? `Scheduled ${plan.count} email${plan.count === 1 ? "" : "s"} over ${plan.days.length} day${plan.days.length === 1 ? "" : "s"}, `
+        ? `Scheduled ${plan.count} message${plan.count === 1 ? "" : "s"} over ${plan.days.length} day${plan.days.length === 1 ? "" : "s"}, `
           + `starting ${when(plan.first).textContent}. The days are listed under the buttons.`
         : "There were no unsent drafts.");
     } catch (e) {
@@ -428,7 +595,7 @@
       const out = await api("POST", "/outreach/stop");
       $("plan").hidden = true;
       await refresh(false);
-      say(`Stopped ${out.count} scheduled email${out.count === 1 ? "" : "s"}. They're drafts again.`);
+      say(`Stopped ${out.count} scheduled message${out.count === 1 ? "" : "s"}. They're drafts again.`);
     } catch (e) {
       say(`Error: couldn't stop (${e.message}). They're still scheduled.`);
     } finally {
@@ -440,7 +607,7 @@
   async function refresh(announce = true) {
     const fresh = await api("GET", "/outreach/data");
     const oldIds = data.drafts.map((d) => d.id).join();
-    data = { ...data, drafts: fresh.drafts, paused: fresh.paused, leads: fresh.leads };
+    data = { ...data, drafts: fresh.drafts, paused: fresh.paused, leads: fresh.leads, switches: fresh.switches };
     const sameRows = fresh.drafts.map((d) => d.id).join() === oldIds;
     if (sameRows || tbody.contains(document.activeElement)) {
       for (const d of fresh.drafts) {  // statuses in place: focus stays where it is
@@ -460,7 +627,7 @@
     const newFails = data.drafts.filter((d) => d.status === "failed" && !failedSeen.has(d.id));
     newFails.forEach((d) => failedSeen.add(d.id));
     const msgs = [];
-    if (newFails.length) msgs.push(`${newFails.length} email${newFails.length === 1 ? "" : "s"} failed to send: to ${newFails.map((d) => d.address).join(", ")}.`);
+    if (newFails.length) msgs.push(`${newFails.length} message${newFails.length === 1 ? "" : "s"} failed to send: to ${newFails.map((d) => d.address).join(", ")}.`);
     if (data.paused && !lastPaused) msgs.push("Sending is paused after 3 failures. Scheduled emails won't go out until you press Send all unsent drafts.");
     lastPaused = data.paused || "";
     if (msgs.length) say(msgs.join(" "));
@@ -476,22 +643,28 @@
       say("Couldn't find that lead (it may have been emailed or hidden). The form is empty.");
       return true;
     }
-    const existing = data.drafts.find((d) => d.lead_id === leadId && OPEN.includes(d.status));
+    const ch = q.get("channel") === "linkedin" ? "linkedin" : "email";
+    const existing = data.drafts.find((d) => d.lead_id === leadId && (d.channel || "email") === ch && OPEN.includes(d.status));
     if (existing) {
       startEdit(existing);
       say(`${lead.name} already has a draft; it's open for editing.`);
       return true;
     }
     const founder = lead.founders.find((f) => f.id === Number(q.get("person")));
-    $("to").value = founder?.email || lead.email || "";
+    setChannels([ch], false);
+    $("to").value = founder?.email || lead.email || "";  // both known ones, for ticking the other channel too
+    $("linkedin").value = founder?.linkedin || "";
     $("first_name").value = firstName(founder?.name);
     $("company").value = lead.name;
     setLink({ lead_id: lead.id, person_id: founder?.id ?? null });
     if (!bodyEdited) $("body").value = fill(versionText($("version").value));  // names in, not {company}
+    countChars(false);
     heading.textContent = `New draft to ${founder ? `${founder.name} at ` : ""}${lead.name}`;
     heading.focus();
     say(`Started a draft to ${founder ? `${founder.name} at ` : ""}${lead.name}. `
-        + ($("to").value ? "To, first name and company are filled in." : "No email address is known yet: add one in To."));
+        + ($(ch === "linkedin" ? "linkedin" : "to").value ? `${ch === "linkedin" ? "Profile link" : "To"}, first name and company are filled in.`
+          : ch === "linkedin" ? "No LinkedIn profile is known yet: paste one." : "No email address is known yet: add one in To.")
+        + " Tick the other channel to reach them there too.");
     return true;
   }
 

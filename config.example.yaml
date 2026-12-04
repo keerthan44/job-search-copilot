@@ -136,6 +136,10 @@ outreach:
     daily_cap: 15
     gap_minutes: [6, 15]
     weekdays_only: true
+  # First LinkedIn messages from /outreach: same window as `send`, these override it (sent by the
+  # extension from your Chrome; they count toward leads.linkedin.daily_cap visits too).
+  linkedin_send:
+    daily_cap: 15
   # resume_txt: ../resume.txt   # the facts Qwen may use
 
 # Backdoor AI sends cold emails from your Gmail through the Gmail API. The tracker picks those up from

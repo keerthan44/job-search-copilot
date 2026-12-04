@@ -576,6 +576,22 @@ def summary():
     typer.echo(_service().daily_summary())
 
 
+def _send_loop(svc, every: float = 30) -> None:
+    """First emails from /outreach whose send time has come (only after Send all), on their own
+    thread: behind the email sync they waited 40+ minutes while Qwen was busy (2-Dec). `svc` is
+    this thread's own Service (its own Gmail client and DB connection: Google's client isn't
+    thread-safe)."""
+    from .outreach_send import tick as send_tick
+
+    while True:
+        try:
+            if any((sent := send_tick(svc)).values()):
+                log.info("outreach send: %s", sent)
+        except BaseException:
+            log.exception("outreach sending failed")
+        time.sleep(every)
+
+
 def _background(svc, poll_minutes: int, summary_hour: int, tz: str) -> None:
     next_email = 0.0
     while True:
@@ -610,13 +626,6 @@ def _background(svc, poll_minutes: int, summary_hour: int, tz: str) -> None:
                     log.info("outreach: %s", done)
             except BaseException:
                 log.exception("outreach follow-ups failed")
-        try:  # first emails from /outreach whose send time has come (only after Send all)
-            from .outreach_send import tick as send_tick
-
-            if any((sent := send_tick(svc)).values()):
-                log.info("outreach send: %s", sent)
-        except BaseException:
-            log.exception("outreach sending failed")
         try:  # the daily leads run (leads.run_hour, or the first start after it): its own thread
             from .leads.pipeline import start_if_due
 
@@ -700,6 +709,7 @@ def serve(
             ),
             daemon=True,
         ).start()
+        threading.Thread(target=_send_loop, args=(_service(),), daemon=True).start()
     bot, app_token = cfg.env("SLACK_BOT_TOKEN"), cfg.env("SLACK_APP_TOKEN")
     # The two tokens are easy to swap; Slack only says "not_allowed_token_type".
     if bot and not bot.startswith("xoxb-"):

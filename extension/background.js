@@ -19,7 +19,7 @@ function trackerFetch(path, init = {}) {
   if (init.body != null && !headers.has("content-type")) headers.set("content-type", "application/json");
   return fetch(`${API}${path}`, { ...init, headers });
 }
-importScripts("runner.js", "pilot_budget.js", "profiles.js");
+importScripts("runner.js", "pilot_budget.js", "profiles.js", "linkedin_send.js");
 const QUEUE = "jsQueue";
 
 async function post(data) {

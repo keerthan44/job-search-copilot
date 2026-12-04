@@ -163,27 +163,60 @@ def _time_cell(iso: str, tz: str, date_format: str) -> dict:
     }
 
 
-def outreach_row(
-    recs: list[dict], tz: str, date_format: str, gmail_account: int = 0, sequence: str = ""
-) -> list[dict]:
-    """One person's Cold Outreach row as CellData, from their logged emails (oldest first):
-    Company | Email | Sent by | Link | Receiver responded? | Sequence | First interacted | Last interacted | Follow-up 1 … n.
+LINKEDIN_VIA = {"message": "message", "note": "connection note", "inmail": "InMail"}
 
-    `sequence` is where their follow-ups stand (outreach.sequence_text)."""
+
+def linkedin_cell(li: dict | None, tz: str, date_format: str) -> dict:
+    """'https://www.linkedin.com/in/ana/ (connection note, 02-Dec-2026)', the URL linked: the
+    profile is the cell's text so the row can be found again by it (SheetTabs.put_outreach)."""
+    if not li:
+        return {}  # {} clears it
+    day = datetime.fromisoformat(li["send_at"]).astimezone(ZoneInfo(tz)).strftime(date_format)
+    cell = rich_links(Links([(li["address"], li["address"])]))
+    cell["userEnteredValue"]["stringValue"] += f" ({LINKEDIN_VIA.get(li['via'], 'message')}, {day})"
+    cell["textFormatRuns"].append({"startIndex": len(li["address"]), "format": {}})
+    return cell
+
+
+def outreach_row(
+    recs: list[dict],
+    tz: str,
+    date_format: str,
+    gmail_account: int = 0,
+    sequence: str = "",
+    linkedin: dict | None = None,
+    company: str = "",
+) -> list[dict]:
+    """One person's Cold Outreach row as CellData, from their logged emails (oldest first) and their
+    sent LinkedIn message (an outreach_drafts row), either may be missing:
+    Company | Email | LinkedIn | Sent by | Link | Receiver responded? | Sequence | First interacted |
+    Last interacted | Follow-up 1 … n.
+
+    `sequence` is where their follow-ups stand (outreach.sequence_text); `company` (typed in the
+    tab) wins over the logged one. LinkedIn replies aren't watched, so a LinkedIn-only row leaves
+    Receiver responded? empty rather than saying No."""
     text = lambda v: {"userEnteredValue": {"stringValue": v or ""}}
-    first, last = recs[0], recs[-1]
-    company = next((r["company"] for r in reversed(recs) if r["company"]), "")
-    senders = {r.get("sender") or "me" for r in recs}
+    times = [r["sent_at"] for r in recs] + ([linkedin["send_at"]] if linkedin else [])
+    first_at, last_at = min(times), max(times)
+    company = (
+        company
+        or next((r["company"] for r in reversed(recs) if r["company"]), "")
+        or ((linkedin or {}).get("company") or "")
+    )
+    senders = {r.get("sender") or "me" for r in recs} or {"me"}
     sent_by = "Both" if len(senders) > 1 else ("Backdoor" if senders == {"backdoor"} else "You")
     cells = [
         text(company),
-        text(first["address"]),
+        text(recs[0]["address"] if recs else ""),
+        linkedin_cell(linkedin, tz, date_format),
         text(sent_by),
-        rich_links(Links([("Open thread", gmail_link(last["message_id"], gmail_account))])),
-        text("Yes" if any(r["replied"] for r in recs) else "No"),
+        rich_links(Links([("Open thread", gmail_link(recs[-1]["message_id"], gmail_account))]))
+        if recs
+        else text(""),
+        text(("Yes" if any(r["replied"] for r in recs) else "No") if recs else ""),
         text(sequence),
-        _time_cell(first["sent_at"], tz, date_format),
-        _time_cell(last["sent_at"], tz, date_format),
+        _time_cell(first_at, tz, date_format),
+        _time_cell(last_at, tz, date_format),
     ]
     followups = recs[1:]
     cells += [
@@ -230,11 +263,50 @@ def push_outreach(svc) -> int:
         return _push_outreach(svc)
 
 
+def linkedin_pairs(conn) -> tuple[dict[str, dict], list[dict]]:
+    """Sent LinkedIn messages from /outreach: ({email address: message} for people who were also
+    emailed, [messages to people who weren't]). Same person = an email draft for the same lead
+    founder, or the same name at the same company.
+    shortcut: matched by founder id or name + company; a person written up by hand under two
+    spellings gets two rows. Add an explicit link on /outreach if that happens."""
+    lis = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT * FROM outreach_drafts WHERE channel = 'linkedin' AND status = 'sent' ORDER BY id"
+        )
+    ]
+    paired, alone = {}, []
+    for li in lis:
+        name, co = (li["name"] or "").lower(), (li["company"] or "").lower()
+        row = (
+            li["person_id"]
+            and conn.execute(
+                "SELECT d.address FROM outreach_drafts d JOIN sent_emails s ON s.address = d.address "
+                "WHERE d.channel = 'email' AND d.person_id = ? ORDER BY d.id DESC LIMIT 1",
+                (li["person_id"],),
+            ).fetchone()
+        ) or (
+            name
+            and conn.execute(
+                "SELECT address FROM sent_emails WHERE lower(name) = ? AND lower(COALESCE(company, '')) = ? "
+                "AND address IS NOT NULL ORDER BY id DESC LIMIT 1",
+                (name, co),
+            ).fetchone()
+        )
+        if row:
+            paired[row[0]] = li
+        else:
+            alone.append(li)
+    return paired, alone
+
+
 def _push_outreach(svc) -> int:
     try:
+        typed = svc.tabs.outreach_companies()  # read before a layout rewrite clears the tab
         if svc.tabs.outreach_layout_changed():
             with svc.lock:
                 svc.conn.execute("UPDATE sent_emails SET in_sheet = 0")
+                svc.conn.execute("UPDATE outreach_drafts SET in_sheet = 0")
     except BaseException:  # SystemExit when Google isn't set up yet
         log.exception("couldn't check the Cold Outreach header")
         return 0
@@ -245,6 +317,9 @@ def _push_outreach(svc) -> int:
                 "SELECT DISTINCT address FROM sent_emails WHERE in_sheet = 0 AND address IS NOT NULL"
             )
         ]
+        paired, alone = linkedin_pairs(svc.conn)
+        addresses += [a for a, li in paired.items() if not li["in_sheet"] and a not in addresses]
+        alone = [li for li in alone if not li["in_sheet"]]
     tz, fmt, account = (
         svc.cfg.tz,
         svc.cfg.get("sheet.date_format", "%Y-%m-%d"),
@@ -264,19 +339,44 @@ def _push_outreach(svc) -> int:
             ).fetchone()
         from .outreach import sequence_text
 
+        li = paired.get(address)
         try:
             svc.tabs.put_outreach(
                 address,
-                outreach_row(recs, tz, fmt, account, sequence_text(dict(seq) if seq else None)),
+                outreach_row(
+                    recs,
+                    tz,
+                    fmt,
+                    account,
+                    sequence_text(dict(seq) if seq else None),
+                    li,
+                    typed.get(address, ""),
+                ),
+                li and li["address"],
             )
         except BaseException:  # SystemExit when Google isn't set up yet
             log.exception("Cold Outreach write failed; row stays queued")
-            break
+            return done
         with svc.lock:
             svc.conn.execute(
                 "UPDATE sent_emails SET in_sheet = 1 WHERE address = ? AND id <= ?",
                 (address, max(r["id"] for r in recs)),
             )
+            if li:
+                svc.conn.execute(
+                    "UPDATE outreach_drafts SET in_sheet = 1 WHERE id = ?", (li["id"],)
+                )
+        done += 1
+    for li in alone:  # messaged on LinkedIn only: Email stays empty
+        try:
+            svc.tabs.put_outreach(
+                "", outreach_row([], tz, fmt, account, linkedin=li), li["address"]
+            )
+        except BaseException:
+            log.exception("Cold Outreach write failed; LinkedIn row stays queued")
+            return done
+        with svc.lock:
+            svc.conn.execute("UPDATE outreach_drafts SET in_sheet = 1 WHERE id = ?", (li["id"],))
         done += 1
     return done
 

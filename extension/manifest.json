@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Job Tracker",
-  "version": "0.22.2",
+  "version": "0.23.1",
   "description": "Sends LinkedIn Easy Apply jobs to Slack, opens company-site forms for Simplify, fills what it leaves, logs what you submit.",
   "permissions": [
     "storage",
