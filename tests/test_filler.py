@@ -391,10 +391,11 @@ def test_extension_service_worker_loads_every_script(tmp_path):
         ctx.close()
 
 
-def test_runner_searches_the_popups_words_with_its_location_and_workplace_filters(tmp_path):
+@pytest.mark.parametrize("case", ["us_remote", "india_hybrid", "contract"])
+def test_runner_searches_the_popups_words_with_its_location_and_workplace_filters(tmp_path, case):
     """The runner searches what's typed in the popup, with the popup's location and workplace types
     (United States + Remote by default), page by page, and gets each company-site job's link from
-    the search page instead of opening the job."""
+    the search page instead of opening the job. One browser per case, so they run in parallel."""
     search_html = (ROOT / "tests/fixtures/forms/linkedin_search_results.html").read_text()
     with playwright.sync_playwright() as p:
         ext = str(ROOT / "extension")
@@ -441,49 +442,58 @@ def test_runner_searches_the_popups_words_with_its_location_and_workplace_filter
           return { queue: job ? [[job.id, job.apply_url]] : [], pages: st.pages, yours: st.searchingYours,
                    sent: calls.map(([p, b]) => p === "/jobs/candidates" ? [p, b.jobs.map((j) => j.id)] : [p, b]) };
         }"""
-        st = sw.evaluate(run, None)
-        base = "https://www.linkedin.com/jobs/search-results/?keywords=voice+agents&location=United+States&geoId=103644278&f_WT=2&f_SAL=f_SA_id_225001%3A272001&f_EA=true&f_TPR=r86400&sortBy=DD"
-        assert st["yours"] and st["pages"] == {base: 25}
-        assert loaded[0] == base
-        # The hybrid card (LinkedIn shows some anyway) and the already-applied one never reach the tracker.
-        assert st["sent"][0] == ["/jobs/candidates", ["4483526697", "4481167764"]]
-        assert st["queue"] == [
-            ["linkedin:4481167764", "https://jobs.ashbyhq.com/droisys/abc/application"]
-        ]
-        assert not [u for u in loaded if "/jobs/view/" in u]  # no LinkedIn job page opened
-
-        # India, Remote or Hybrid: LinkedIn's filters change, and the hybrid card is kept.
-        loaded.clear()
-        st = sw.evaluate(run, {"location": "India", "workplace": ["Remote", "Hybrid"]})
-        assert (
-            "geoId=102713980" in loaded[0]
-            and "f_WT=2%2C3" in loaded[0]
-            and "location=India" in loaded[0]
-            and "f_SAL" not in loaded[0]
-        )
-        assert st["sent"][0] == ["/jobs/candidates", ["4483526697", "4481167764", "4479735123"]]
-
-        # Contract only: f_JT=C in the link, and Contract ticked in All filters on the page.
-        loaded.clear()
-        st = sw.evaluate(
-            run, {"location": "United States", "workplace": ["Remote"], "contract": True}
-        )
-        assert "f_JT=C" in loaded[0] and "f_SAL=f_SA_id_225001%3A272001" in loaded[0]
-        pages = [
-            pg for pg in ctx.pages if "search-results" in pg.url
-        ]  # the newest is this run's search tab
-        assert pages[-1].evaluate("filterEvents")[-3:] == [
-            "click:few",
-            "click:contract",
-            "click:show-results",
-        ]
-        assert sw.evaluate("async () => (await searchFilters()).contract") is True
-        # Each search with Under 10 applicants, then straight on to the same search without it.
-        order = sw.evaluate(
-            "async () => { await chrome.storage.local.set({ jsSearches: ['a', 'b'] }); return (await searchList({}, {})).urls.map((u) => [new URL(u).searchParams.get('keywords'), new URL(u).searchParams.has('f_EA')]); }"
-        )
-        assert order == [["a", True], ["a", False], ["b", True], ["b", False]]
+        if case == "us_remote":
+            _runner_us_remote(sw, run, loaded)
+        elif case == "india_hybrid":
+            _runner_india_hybrid(sw, run, loaded)
+        else:
+            _runner_contract(ctx, sw, run, loaded)
         ctx.close()
+
+
+def _runner_us_remote(sw, run, loaded):
+    st = sw.evaluate(run, None)
+    base = "https://www.linkedin.com/jobs/search-results/?keywords=voice+agents&location=United+States&geoId=103644278&f_WT=2&f_SAL=f_SA_id_225001%3A272001&f_EA=true&f_TPR=r86400&sortBy=DD"
+    assert st["yours"] and st["pages"] == {base: 25}
+    assert loaded[0] == base
+    # The hybrid card (LinkedIn shows some anyway) and the already-applied one never reach the tracker.
+    assert st["sent"][0] == ["/jobs/candidates", ["4483526697", "4481167764"]]
+    assert st["queue"] == [
+        ["linkedin:4481167764", "https://jobs.ashbyhq.com/droisys/abc/application"]
+    ]
+    assert not [u for u in loaded if "/jobs/view/" in u]  # no LinkedIn job page opened
+
+
+def _runner_india_hybrid(sw, run, loaded):
+    # India, Remote or Hybrid: LinkedIn's filters change, and the hybrid card is kept.
+    st = sw.evaluate(run, {"location": "India", "workplace": ["Remote", "Hybrid"]})
+    assert (
+        "geoId=102713980" in loaded[0]
+        and "f_WT=2%2C3" in loaded[0]
+        and "location=India" in loaded[0]
+        and "f_SAL" not in loaded[0]
+    )
+    assert st["sent"][0] == ["/jobs/candidates", ["4483526697", "4481167764", "4479735123"]]
+
+
+def _runner_contract(ctx, sw, run, loaded):
+    # Contract only: f_JT=C in the link, and Contract ticked in All filters on the page.
+    sw.evaluate(run, {"location": "United States", "workplace": ["Remote"], "contract": True})
+    assert "f_JT=C" in loaded[0] and "f_SAL=f_SA_id_225001%3A272001" in loaded[0]
+    pages = [
+        pg for pg in ctx.pages if "search-results" in pg.url
+    ]  # the newest is this run's search tab
+    assert pages[-1].evaluate("filterEvents")[-3:] == [
+        "click:few",
+        "click:contract",
+        "click:show-results",
+    ]
+    assert sw.evaluate("async () => (await searchFilters()).contract") is True
+    # Each search with Under 10 applicants, then straight on to the same search without it.
+    order = sw.evaluate(
+        "async () => { await chrome.storage.local.set({ jsSearches: ['a', 'b'] }); return (await searchList({}, {})).urls.map((u) => [new URL(u).searchParams.get('keywords'), new URL(u).searchParams.has('f_EA')]); }"
+    )
+    assert order == [["a", True], ["a", False], ["b", True], ["b", False]]
 
 
 def test_runner_widens_then_says_jobs_exhausted_on_slack_and_stops(tmp_path):

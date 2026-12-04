@@ -26,6 +26,15 @@ def _claude_accounts(tmp_path, monkeypatch):
     monkeypatch.setattr(ClaudeAccounts, "STATE_FILE", tmp_path / "claude_accounts.json")
 
 
+@pytest.fixture(autouse=True)
+def _ollama_lock(tmp_path, monkeypatch):
+    """Each test its own Ollama turn-taking lock: the real data/ollama.lock made parallel workers
+    queue 2 s apart behind each other and behind a running jobs serve."""
+    from jobsearch import llm
+
+    monkeypatch.setattr(llm, "LOCK_FILE", tmp_path / "ollama.lock")
+
+
 TEST_TOKEN = "test-token"
 
 

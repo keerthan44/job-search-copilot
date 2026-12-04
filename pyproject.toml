@@ -37,7 +37,9 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["live: hits real services (ollama, google); run with -m live"]
-addopts = "-m 'not live' --timeout=120"
+# 8 workers (8 cores; 16 measured no faster, with twice the headless Chromes); worksteal: the slow
+# browser tests don't pile up on one worker. -n 0 runs serially for debugging.
+addopts = "-m 'not live' --timeout=120 -n 8 --dist worksteal"
 
 [tool.ruff]
 line-length = 100

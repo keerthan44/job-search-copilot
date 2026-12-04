@@ -268,7 +268,7 @@
         issue("linkedin_easy_apply_no_modal", "Easy Apply didn't open a dialog");
         return { status: auto ? "unread" : "ready", reason: "Easy Apply didn't open; finish it by hand" };
       }
-      await sleep(rand(800, 1600));
+      await pause(800, 1600);
       const stillEmpty = await globalThis.jsFiller.fillWithin(dlg);
       if (buttonIn(dlg, /submit application/i)) {
         if (auto) return finish(dlg);
@@ -458,7 +458,7 @@
       issue("linkedin_no_top_card", "job page had no top card");
       return { status: "ready", reason: "page didn't look like a job; check it" };
     }
-    await sleep(rand(1500, 4000)); // read the posting like a person would
+    await pause(1500, 4000); // read the posting like a person would
     const text = clean(top.innerText);
     const workplace = (cfg.skip_workplace || []).find((w) => new RegExp(`\\b${w.replace("-", "[- ]?")}\\b`, "i").test(text));
     if (workplace && !/\bRemote\b/i.test(text)) return { status: "skipped", reason: workplace };
