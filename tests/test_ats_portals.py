@@ -1,4 +1,4 @@
-"""Teamtailor, Breezy HR, Rippling and BambooHR boards. Fixtures are trimmed real answers
+"""Teamtailor, Breezy HR, Rippling, BambooHR and Gem boards. Fixtures are trimmed real answers
 (tests/fixtures/ats_portals); no network."""
 
 import json
@@ -72,6 +72,24 @@ def test_rippling_list_merges_one_item_per_location():
     )
 
 
+def test_gem_list():
+    jobs = B.parse("gem", "agora", fix("gem_list.json"), "Agora")
+    lead, sec, vp = jobs
+    assert lead["remote"] is False and lead["workplace"] == "Hybrid"
+    assert (
+        sec["remote"]
+        and sec["workplace"] == "Remote"
+        and sec["location"] == "United States - Remote"
+    )
+    assert (
+        sec["url"] == f"https://jobs.gem.com/agora/{sec['native_id']}" and sec["company"] == "Agora"
+    )
+    assert sec["department"] and sec["posted_at"] and sec["description"].startswith("ABOUT AGORA")
+    # no content_plain: the HTML is turned to text
+    assert vp["workplace"] == "On-site" and vp["description"].startswith("ABOUT AGORA")
+    assert "<" not in vp["description"]
+
+
 def test_bamboohr_list():
     jobs = B.parse("bamboohr", "1valet", fix("bamboohr_list.json"), "1Valet")
     by = {j["title"]: j for j in jobs}
@@ -122,6 +140,9 @@ def test_descriptions():
         ("https://instabug.bamboohr.com/careers/124?source=LinkedIn", ("bamboohr", "instabug")),
         ("https://instabug.bamboohr.com/login", None),  # the HR app, not the careers site
         ("https://www.bamboohr.com/careers/scam", None),
+        ("https://jobs.gem.com/agora/am9icG9zdDoxt66pB6mvVDH0kCIS4bLF", ("gem", "agora")),
+        ("https://jobs.gem.com/11x-ai", ("gem", "11x-ai")),
+        ("https://www.gem.com/careers", None),
     ],
 )
 def test_board_slugs(url, found):
@@ -146,6 +167,10 @@ def test_board_slugs(url, found):
         [
             "https://instabug.bamboohr.com/careers/124",
             "https://instabug.bamboohr.com/careers/124?source=LinkedIn",
+        ],
+        [
+            "https://jobs.gem.com/11x-ai/am9icG9zdDrE3s-7KSqyy2t3exE2ALuL",
+            "https://jobs.gem.com/11x-ai/am9icG9zdDrE3s-7KSqyy2t3exE2ALuL?utm_source=LinkedIn",
         ],
     ],
 )

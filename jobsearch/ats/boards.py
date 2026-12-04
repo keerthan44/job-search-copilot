@@ -6,7 +6,7 @@ description, posted_at, desc_url}. remote is True/False when the board says, Non
 desc_url is set when the list has no description (SmartRecruiters, Rippling, Breezy, BambooHR): it's
 fetched only for jobs that pass the title rules (description()).
 
-Teamtailor, Breezy HR, Rippling and BambooHR added. Teamtailor's JSON Feed (jobs.json) carries
+Teamtailor, Breezy HR, Rippling, BambooHR and Gem added. Teamtailor's JSON Feed (jobs.json) carries
 schema.org JobPosting data, which says TELECOMMUTE for remote jobs (its RSS has more fields but would
 need text polling)."""
 
@@ -29,6 +29,7 @@ KINDS = (
     "breezy",
     "rippling",
     "bamboohr",
+    "gem",
 )
 # Kinds whose desc_url answers HTML rather than JSON (fetched as text).
 HTML_DESC = {"breezy"}
@@ -59,6 +60,7 @@ BOARD_URLS = [
     ("teamtailor", re.compile(r"https?://([a-z0-9-]+(?:\.na)?)\.teamtailor\.com", re.I)),
     ("breezy", re.compile(r"https?://([a-z0-9-]+)\.breezy\.hr", re.I)),
     ("bamboohr", re.compile(r"https?://([a-z0-9-]+)\.bamboohr\.com/(?:careers|jobs)", re.I)),
+    ("gem", re.compile(r"https?://jobs\.gem\.com/([^/?#\"'\s,]+)", re.I)),
     (
         "rippling",
         re.compile(
@@ -125,6 +127,7 @@ def api_url(kind: str, slug: str) -> str:
         "breezy": f"https://{s}.breezy.hr/json",
         "rippling": f"https://ats.rippling.com/api/v2/board/{s}/jobs?pageSize=1000",  # one page: 20 is the default
         "bamboohr": f"https://{s}.bamboohr.com/careers/list",
+        "gem": f"https://api.gem.com/job_board/v0/{s}/job_posts/",
     }[kind]
 
 
@@ -140,6 +143,7 @@ def board_url(kind: str, slug: str) -> str:
         "breezy": f"https://{slug}.breezy.hr",
         "rippling": f"https://ats.rippling.com/{slug}/jobs",
         "bamboohr": f"https://{slug}.bamboohr.com/careers",
+        "gem": f"https://jobs.gem.com/{slug}",
     }[kind]
 
 
@@ -452,6 +456,29 @@ def parse(kind: str, slug: str, data, company: str | None = None) -> list[dict]:
                     workplace={"0": "On-site", "1": "Remote", "2": "Hybrid"}.get(lt),
                     department=j.get("departmentLabel"),
                     desc_url=f"{base}/detail",
+                )
+            )
+    elif kind == "gem":
+        for j in data or []:
+            loc = (j.get("location") or {}).get("name")
+            lt = j.get("location_type")  # "remote", "hybrid" or "in_office"
+            jobs.append(
+                _job(
+                    native_id=str(j.get("id") or "") or None,
+                    url=j.get("absolute_url"),
+                    title=j.get("title") or "",
+                    company=company,
+                    location=loc,
+                    remote=(lt == "remote") if lt else (True if _has_remote(loc) else None),
+                    workplace={"remote": "Remote", "hybrid": "Hybrid", "in_office": "On-site"}.get(
+                        lt
+                    ),
+                    department=", ".join(
+                        d.get("name") for d in j.get("departments") or [] if d.get("name")
+                    )
+                    or None,
+                    description=j.get("content_plain") or plain(j.get("content")),
+                    posted_at=j.get("first_published_at") or j.get("created_at"),
                 )
             )
     return [j for j in jobs if j["native_id"] and j["url"] and j["title"]]

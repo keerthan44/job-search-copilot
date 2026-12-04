@@ -24,21 +24,28 @@ from .boards import slug_from_url
 
 log = logging.getLogger(__name__)
 
-CC_HOSTS = [  # (CDX url pattern, matchType)
-    ("jobs.ashbyhq.com/*", "prefix"),
-    ("job-boards.greenhouse.io/*", "prefix"),
-    ("boards.greenhouse.io/*", "prefix"),
-    ("jobs.lever.co/*", "prefix"),
-    ("apply.workable.com/*", "prefix"),
-    ("jobs.smartrecruiters.com/*", "prefix"),
+CC_HOSTS = [  # (CDX url pattern, matchType); no "*" with prefix: the index reads it literally and finds 0 captures
+    ("jobs.ashbyhq.com/", "prefix"),
+    ("job-boards.greenhouse.io/", "prefix"),
+    ("boards.greenhouse.io/", "prefix"),
+    ("jobs.lever.co/", "prefix"),
+    ("apply.workable.com/", "prefix"),
+    ("jobs.smartrecruiters.com/", "prefix"),
     ("recruitee.com", "domain"),
     # The newer portals hold fewer boards that fit; capped lower (CC_PAGES) to keep the weekly pass short.
     ("teamtailor.com", "domain"),
     ("breezy.hr", "domain"),
     ("bamboohr.com", "domain"),
-    ("ats.rippling.com/*", "prefix"),
+    ("ats.rippling.com/", "prefix"),
+    ("jobs.gem.com/", "prefix"),
 ]
-CC_PAGES = {"teamtailor.com": 5, "breezy.hr": 5, "bamboohr.com": 5, "ats.rippling.com/*": 5}
+CC_PAGES = {
+    "teamtailor.com": 5,
+    "breezy.hr": 5,
+    "bamboohr.com": 5,
+    "ats.rippling.com/": 5,
+    "jobs.gem.com/": 5,
+}
 SEARCH_SITES = [
     "jobs.ashbyhq.com",
     "job-boards.greenhouse.io",
@@ -50,6 +57,7 @@ SEARCH_SITES = [
     "breezy.hr",
     "bamboohr.com",
     "ats.rippling.com",
+    "jobs.gem.com",
 ]
 # Teamtailor career sites link "Powered by Teamtailor" to www.teamtailor.com/?utm_content={site host}: most of what
 # Common Crawl holds for teamtailor.com is those links (204 boards on the first index page).
