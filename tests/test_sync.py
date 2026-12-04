@@ -472,3 +472,81 @@ def test_applied_today_splits_easy_apply_from_company_sites(tmp_path):
     assert svc.applied_today() == {"easy": 1, "other": 2}
     r = TestClient(create_app(svc)).get("/applications/today")
     assert r.status_code == 200 and r.json() == {"easy": 1, "other": 2}
+
+
+def test_embed_shortlist_ranks_by_similarity_and_embeds_each_application_once():
+    from jobsearch.matcher import domain_alias, embed_shortlist
+
+    vecs = {"Acme, Backend": [1, 0], "Bolt, Frontend": [0, 1], "mail": [0.9, 0.1]}
+    seen = []
+
+    def embed(texts):
+        seen.extend(texts)
+        return [vecs["mail" if t.startswith("From") else t] for t in texts]
+
+    apps = [
+        {"id": "a", "company": "Acme", "role": "Backend"},
+        {"id": "b", "company": "Bolt", "role": "Frontend"},
+    ]
+    cache = {}
+    assert [a["id"] for a in embed_shortlist("From: x", apps, embed, cache, k=1)] == ["a"]
+    embed_shortlist("From: y", apps, embed, cache, k=1)
+    assert seen.count("Acme, Backend") == 1  # cached after the first email
+    assert [a["id"] for a in domain_alias("careers.acmehq.com", apps)] == ["a"]
+    assert domain_alias("mail.jobot.com", [{"id": "m", "company": "M"}]) == []  # too short to trust
+    assert [
+        a["id"] for a in domain_alias("mail.bolthq.io", [{"id": "c", "company": "Bolthq"}])
+    ] == ["c"]
+
+
+def test_the_scan_runs_only_for_a_job_email_the_fast_shortlist_cannot_place(tmp_path, monkeypatch):
+    from jobsearch import gmail, service
+    from jobsearch.email_classifier import Classification, Email
+
+    emails = [
+        Email(g, "x@acme.com", g, "", f"2026-10-2{i}T10:00:00+00:00")
+        for i, g in enumerate(["junk", "placed", "rescued", "lost"], 1)
+    ]
+    monkeypatch.setattr(gmail, "fetch", lambda api, q, after: iter(emails))
+    fast, scan = object(), object()
+    answers = {
+        ("junk", fast): Classification("other", None, None),
+        ("placed", fast): Classification("rejection", "Acme", None, "JS-1"),
+        ("rescued", fast): Classification("rejection", "Acme", None),
+        ("rescued", scan): Classification("rejection", "Acme", None, "JS-1"),
+        ("lost", fast): Classification("interview", "Zeta", None),
+        ("lost", scan): Classification("interview", "Zeta", None),
+    }
+    calls = []
+
+    def fake_classify(email, apps, llm, sl):
+        calls.append((email.gmail_id, "fast" if sl is fast else "scan"))
+        return answers[(email.gmail_id, sl)]
+
+    monkeypatch.setattr(service, "classify", fake_classify)
+    conn = db.connect(tmp_path / "t.db")
+    conn.execute(
+        "INSERT INTO applications (id, company, job_url, source, status)"
+        " VALUES ('JS-1', 'Acme', 'https://acme.com/j', 'extension', 'Applied')"
+    )
+    svc = Service(
+        Config({"timezone": "Asia/Kolkata"}),
+        conn=conn,
+        sheet=type("S", (), {"push": lambda self, conn: 0})(),
+        gmail_api=object(),
+        llm=object(),
+        shortlister=scan,
+        notifier=type("N", (), {"post": lambda *_: None})(),
+    )
+    svc._fast = fast
+    svc.sync_email()
+    assert calls == [
+        ("junk", "fast"),
+        ("placed", "fast"),
+        ("rescued", "fast"),
+        ("rescued", "scan"),
+        ("lost", "fast"),
+        ("lost", "scan"),
+    ]
+    paths = dict(conn.execute("SELECT gmail_id, shortlist FROM email_events"))
+    assert paths == {"junk": "fast", "placed": "fast", "rescued": "scan", "lost": "scan-none"}

@@ -55,6 +55,9 @@ class Service:
         self._token_seen = "injected" if (sheet or gmail_api or tabs) else _token_mtime()
         # An injected LLM (tests) means the fuzzy shortlist unless a shortlister is injected too.
         self._shortlister = shortlister if (shortlister is not None or llm is not None) else "unset"
+        # The 1-embedding shortlist tried before the scan; tests inject one or get none.
+        self._fast = None if (shortlister is not None or llm is not None) else "unset"
+        self._app_vecs: dict = {}  # "company, role" -> embedding, for the life of the process
         self.notifier = notifier or Notifier(
             cfg.env("SLACK_BOT_TOKEN"), cfg.get("slack.channel", "#job-search"), self.conn
         )
@@ -204,6 +207,32 @@ class Service:
             else:
                 self._shortlister = lambda text, apps: llm_shortlist(text, apps, self.llm)
         return self._shortlister
+
+    @property
+    def fast_shortlister(self):
+        """Fuzzy + alias (in candidates_for) + the 10 nearest applications by embedding."""
+        if self._fast == "unset":
+            from .lookup import EMBED_MODEL, Embedder
+            from .matcher import embed_shortlist
+
+            embed = Embedder(
+                self.cfg.get("llm.host") or "http://127.0.0.1:11434",
+                self.cfg.get("answers.embed_model") or EMBED_MODEL,
+            )
+            self._fast = lambda text, apps: embed_shortlist(text, apps, embed, self._app_vecs)
+        return self._fast
+
+    def _classify(self, email, apps):
+        """The fast shortlist first. A job email it can't place in any application gets the scan,
+        so a miss costs the old 47 calls only for that email. Returns (result, path)."""
+        if self.fast_shortlister is None:
+            return classify(email, apps, self.llm, self.shortlister), "scan"
+        result = classify(email, apps, self.llm, self.fast_shortlister)
+        if result.app_id or result.category in ("other", "outreach") or result.by != "llm":
+            return result, "fast"
+        log.info("%s: no application on the fast shortlist; trying the scan", email.gmail_id)
+        retry = classify(email, apps, self.llm, self.shortlister)
+        return retry, ("scan" if retry.app_id else "scan-none")
 
     @property
     def tabs(self):
@@ -386,7 +415,7 @@ class Service:
                 continue
             stats["seen"] += 1
             try:
-                result = classify(email, all_apps(self.conn), self.llm, self.shortlister)
+                result, path = self._classify(email, all_apps(self.conn))
             except Exception as e:
                 stats["failed"] += 1
                 if stats["failed"] == 1:
@@ -417,6 +446,10 @@ class Service:
                     email.received_at,
                     app_id=result.app_id,
                     ats=ats_from_email_domain(email.sender_domain),
+                )
+                self.conn.execute(
+                    "UPDATE email_events SET shortlist = ? WHERE gmail_id = ?",
+                    (path, email.gmail_id),
                 )
             event = self._event(email, result, outcome, stats)
             if event:

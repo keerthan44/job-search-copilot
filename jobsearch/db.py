@@ -494,6 +494,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "sender" not in sent:  # Backdoor AI's emails, picked up from Sent
         conn.execute("ALTER TABLE sent_emails ADD COLUMN sender TEXT NOT NULL DEFAULT 'me'")
         conn.execute("UPDATE sent_emails SET in_sheet = 0")  # Cold Outreach gains a Sent by column
+    if "shortlist" not in {r["name"] for r in conn.execute("PRAGMA table_info(email_events)")}:
+        # fast (fuzzy + alias + embedding) | scan (fast found no row, the 47-call scan did) | scan-none
+        conn.execute("ALTER TABLE email_events ADD COLUMN shortlist TEXT")
     if "apply_url" not in {r["name"] for r in conn.execute("PRAGMA table_info(found_jobs)")}:
         # deferred jobs' company links
         conn.execute("ALTER TABLE found_jobs ADD COLUMN apply_url TEXT")

@@ -20,7 +20,7 @@ from rapidfuzz import fuzz
 from . import status
 from .issues import log_issue
 from .llm import LLM, UNTRUSTED_NOTE, untrusted
-from .matcher import best_match, norm_company, shortlist
+from .matcher import best_match, domain_alias, norm_company, shortlist
 from .urls import prettify
 
 log = logging.getLogger(__name__)
@@ -390,6 +390,8 @@ def candidates_for(
     """`shortlister(text, apps)` picks the rows the email could be about (the LLM, or a decision model),
     followed by the fuzzy company-name matches. Without one, or if it fails, only the fuzzy match."""
     fuzzy = shortlist(f"{email.subject} {_who(email)} {hint or ''} {email.body[:1500]}", apps)
+    ids = {a["id"] for a in fuzzy}
+    fuzzy += [a for a in domain_alias(email.sender_domain, apps) if a["id"] not in ids]
     if shortlister is None:
         return fuzzy
     try:

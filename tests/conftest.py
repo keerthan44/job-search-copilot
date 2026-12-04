@@ -27,6 +27,14 @@ def _claude_accounts(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_pilot(monkeypatch):
+    """A real form-filling model on 8766 must not make tests think the GPU is taken (port 1: nothing listens)."""
+    from jobsearch import gpu
+
+    monkeypatch.setattr(gpu, "PILOT_PORT", 1)
+
+
+@pytest.fixture(autouse=True)
 def _ollama_lock(tmp_path, monkeypatch):
     """Each test its own Ollama turn-taking lock: the real data/ollama.lock made parallel workers
     queue 2 s apart behind each other and behind a running jobs serve."""
