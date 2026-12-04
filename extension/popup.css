@@ -43,7 +43,7 @@ body {
   width: 340px;
   background: var(--bg);
   color: var(--ink);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 14px/1.45 -apple-system, "Segoe UI", Ubuntu, "Noto Sans", "DejaVu Sans", Arial, sans-serif; /* not system-ui: on this Linux it maps to monospace */
 }
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -54,64 +54,64 @@ body {
 /* ---- header and tabs ---- */
 .top {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 12px 14px 8px;
+  padding: 12px 16px 8px;
 }
-h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
 .pill {
   margin: 0; font-size: 12px; color: var(--muted);
   max-width: 190px; text-align: right;
 }
 
 .tabs {
-  display: flex; gap: 2px; margin: 0 10px; padding: 3px;
+  display: flex; gap: 4px; margin: 0 12px; padding: 4px;
   background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px;
 }
 [role="tab"] {
   flex: 1; min-height: 34px; padding: 6px 8px;
-  font: inherit; font-weight: 600; font-size: 13px;
+  font: inherit; font-weight: 500; font-size: 13px;
   color: var(--muted); background: transparent;
-  border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+  border: 1px solid transparent; border-radius: 6px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 [role="tab"]:hover { color: var(--ink); }
-[role="tab"][aria-selected="true"] { color: var(--accent-ink); background: var(--accent); }
+/* Selected: a surface step with an edge, not a color block. */
+[role="tab"][aria-selected="true"] { color: var(--ink); background: var(--bg); border-color: var(--line); }
 /* The Runner dot: filled while running, an outline while stopped (shape differs, not only color). */
 .dot {
   width: 8px; height: 8px; border-radius: 50%;
   border: 1.5px solid currentColor; background: transparent;
 }
 body[data-runner="on"] .dot { background: var(--go); border-color: var(--go); }
-body[data-runner="on"] [aria-selected="true"] .dot { background: var(--accent-ink); border-color: var(--accent-ink); }
 
 /* Applied today: plain text on --bg (ink 15:1 light, 14:1 dark). */
-.today { margin: 0 14px 8px; font-size: 13px; font-weight: 600; }
+.today { margin: 0 16px 8px; font-size: 13px; font-weight: 500; }
 .today[hidden] { display: none; }
 
 /* ---- panels ---- */
-main { padding: 10px; }
-.panel { display: flex; flex-direction: column; gap: 10px; }
+main { padding: 12px; }
+.panel { display: flex; flex-direction: column; gap: 12px; }
 .panel[hidden] { display: none; }
-h2 { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
 .card, .run, .group, .more, .schedule, .block {
   background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px;
   padding: 12px; margin: 0;
 }
-.block { padding: 10px 12px; }
+.block { padding: 12px; }
 .hint, .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
 .note a { color: var(--accent); }
 .url { overflow-wrap: anywhere; }
 .banner {
-  margin: 0; padding: 10px 12px; border-radius: 10px;
-  background: var(--accent-soft); border: 1px solid var(--accent); font-weight: 600;
+  margin: 0; padding: 12px; border-radius: 10px;
+  background: var(--accent-soft); border: 1px solid var(--accent); font-weight: 500;
 }
 
 /* ---- fields ---- */
-.field { margin: 0 0 10px; }
-label, legend { display: block; font-weight: 600; margin-bottom: 4px; }
+.field { margin: 0 0 12px; }
+label, legend { display: block; font-weight: 500; margin-bottom: 4px; }
 .req, .opt { font-weight: 400; color: var(--muted); font-size: 12px; }
 input, textarea, select {
   width: 100%; padding: 8px 10px; font: inherit; color: var(--ink);
-  background: var(--surface); border: 1px solid var(--line); border-radius: 7px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
 }
 textarea { display: block; resize: vertical; }
 input[type="datetime-local"] { min-height: 38px; }
@@ -153,7 +153,7 @@ fieldset.group, fieldset.schedule { border: 1px solid var(--hairline); padding: 
 /* ---- buttons ---- */
 button {
   width: 100%; min-height: 38px; padding: 8px 12px; margin: 0;
-  font: inherit; font-weight: 600; border-radius: 8px; cursor: pointer;
+  font: inherit; font-weight: 500; border-radius: 8px; cursor: pointer;
   /* Transparent rather than none so forced-colors mode still draws a boundary. */
   border: 1px solid transparent;
 }
@@ -178,7 +178,7 @@ button.link {
 
 /* ---- runner ---- */
 .run h2 { margin-bottom: 2px; }
-.run-info { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.run-info { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
 #schedule-status { margin: 0; color: var(--muted); font-size: 13px; min-height: 1.4em; }
 #schedule-status.err { color: var(--err); }
 
@@ -186,7 +186,7 @@ button.link {
 .more { padding: 0; }
 .card .more { border: 0; border-top: 1px solid var(--hairline); border-radius: 0 0 10px 10px; margin: 12px -12px -12px; }
 summary {
-  padding: 10px 12px; font-weight: 600; cursor: pointer; border-radius: 10px;
+  padding: 12px; font-weight: 500; cursor: pointer; border-radius: 10px;
   list-style-position: inside;
 }
 .summary-note { font-weight: 400; color: var(--muted); font-size: 12px; }
@@ -197,7 +197,7 @@ summary {
 .status.ok { color: var(--ok); }
 .status.err { color: var(--err); }
 
-.foot { padding: 0 14px 12px; font-size: 12px; }
+.foot { padding: 0 16px 12px; font-size: 12px; }
 .foot a { color: var(--muted); }
 
 /* Windows High Contrast replaces colors: keep the selected tab and the running dot visible. */

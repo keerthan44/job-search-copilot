@@ -500,7 +500,7 @@
   const style = document.createElement("style");
   style.dataset.jsFiller = "";
   style.textContent =
-    "[data-js-filled]:not(:focus-visible){outline:3px solid #6b3fa0!important;outline-offset:2px!important;" +
+    "[data-js-filled]:not(:focus-visible){outline:3px solid #2c4a96!important;outline-offset:2px!important;" +
     "box-shadow:0 0 0 5px #fff!important}";
   (document.head || document.documentElement).append(style);
 
@@ -542,8 +542,8 @@
       note.id = `js-filler-note-${++noteCount}`;
       note.dataset.jsFiller = "";
       note.style.cssText =
-        "margin:4px 0 8px;padding:4px 8px;border-left:4px solid #6b3fa0;background:#f1e9fb;color:#3b1f66;" +
-        "font:13px/1.4 system-ui,sans-serif;max-width:40em;overflow-wrap:anywhere";
+        "margin:4px 0 8px;padding:4px 8px;border-left:4px solid #2c4a96;background:#eef1f8;color:#1f3263;" +
+        "font:13px/1.4 -apple-system,'Segoe UI',Ubuntu,'Noto Sans','DejaVu Sans',Arial,sans-serif;max-width:40em;overflow-wrap:anywhere";
       const [at, where] = noteSpot(c, last, group);
       at.insertAdjacentElement(where, note);
       // Groups: describe the group once, not every option.
@@ -576,15 +576,15 @@
     const root = chip.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
       .chip{position:fixed;left:16px;bottom:16px;z-index:2147483647;display:flex;gap:8px;align-items:flex-start;
-        max-width:min(28em,calc(100vw - 32px));padding:8px 12px;border-radius:8px;background:#2b1747;color:#fff;
-        border:1px solid transparent;font:14px/1.4 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+        max-width:min(28em,calc(100vw - 32px));padding:8px 12px;border-radius:8px;background:#1c1d1f;color:#fff;
+        border:1px solid transparent;font:14px/1.4 -apple-system,"Segoe UI",Ubuntu,"Noto Sans","DejaVu Sans",Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}
       .chip.right{left:auto;right:16px}
       .chip.top{bottom:auto;top:16px}
       .chip.hidden{display:none}
       .text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
       .warn{margin:0;padding:2px 0 2px 10px;border-left:3px solid #ffd166;overflow-wrap:anywhere}
       .warn[hidden]{display:none}
-      button{font:inherit;color:#2b1747;background:#fff;border:0;border-radius:4px;padding:2px 8px;cursor:pointer;min-height:24px;flex-shrink:0;white-space:nowrap}
+      button{font:inherit;color:#1c1d1f;background:#fff;border:0;border-radius:4px;padding:2px 8px;cursor:pointer;min-height:24px;flex-shrink:0;white-space:nowrap}
       button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     </style><div class="chip hidden"><div class="text"><p class="warn" hidden><strong>Heads-up:</strong> <span></span></p><span role="status"></span></div><button type="button">Dismiss</button></div>`;
     live = root.querySelector("[role=status]");

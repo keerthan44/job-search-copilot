@@ -1,14 +1,14 @@
 /* Saved for later: on top of leads.css and ats.css (same tokens, theme and tables). */
-.add { max-width: 1180px; margin: 20px auto 0; padding: 18px 20px; border-radius: 16px; background: var(--surface);
+.add { max-width: 1180px; margin: 20px auto 0; padding: 20px; border-radius: 12px; background: var(--surface);
   border: 1px solid var(--hairline); box-shadow: var(--shadow); }
-.add h2 { margin: 0 0 12px; font-size: 22px; letter-spacing: -.02em; }
-.add-fields { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 0 0 14px; }
+.add h2 { margin: 0 0 12px; font-size: 20px; }
+.add-fields { display: flex; flex-wrap: wrap; gap: 16px 20px; margin: 0 0 16px; }
 .add .field.wide { flex: 1 1 380px; }
 .add .field { flex: 1 1 200px; }
 .add .field p { margin: 0; }
 .add .req, .add .opt { font-weight: 400; color: var(--muted); }
-.add .error { color: var(--bad-text); font-weight: 700; }
+.add .error { color: var(--bad-text); font-weight: 500; }
 .add input[aria-invalid="true"] { border-color: var(--bad-text); border-width: 2px; }
 .add button[type="submit"] { min-height: 44px; }
-.jobs td.saved-on { white-space: nowrap; }
+.jobs td.saved-on { white-space: nowrap; font: 14px var(--mono); }
 .jobs .note { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
