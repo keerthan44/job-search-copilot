@@ -90,6 +90,8 @@ The same job reached from two sources is opened only once, because each posting 
 
 ### 6. Outreach
 
+> **Experimental.** Outreach is new and still changing week to week. It is the one part that sends messages on its own (only after I press *Send all*), so treat it as a trial: check the drafts, the addresses and the schedule before you rely on it.
+
 A nightly run collects startups that may be hiring, from three sources:
 - YC companies
 - funding news
@@ -97,9 +99,11 @@ A nightly run collects startups that may be hiring, from three sources:
 
 It then researches each one: the company site, GitHub, and founders' public profiles. Qwen scores each startup on several factors, and Claude ranks them.
 
-A separate small extension and the `/outreach` page help write cold emails:
+A separate small extension and the `/outreach` page help write cold emails and LinkedIn messages:
+- one draft per person at a company (CEO, CTO, ...), each with their own name and editable on its own
+- *Send all* spreads first messages over US weekday mornings, a few minutes apart, with a daily cap
 - A/B versions and subject lines, with reply rates tracked in the sheet
-- follow-ups saved as Gmail drafts for me to send
+- follow-ups saved as Gmail drafts for me to send; a reply from anyone at the company stops the rest
 
 ## How it works, step by step
 
@@ -229,6 +233,7 @@ uv run ruff check . && uv run ruff format --check .
 ## Known rough edges
 
 These are honest notes, as you'd expect in a scrappy codebase:
+- **Outreach is experimental.** Founder emails found on the web can be wrong (a sample address on a page, an old university address), so check each address before *Send all*. LinkedIn sending depends on LinkedIn's page layout and can break when it changes.
 - **Single user.** Some defaults assume my setup: an India time zone, US remote roles, a 6 GB GPU, and Simplify installed.
 - **Long functions.** A few are long and would be the first to split: `ats/pipeline.run`, `ats/boards.parse` and `ats/careers.Site.check`.
 - **Plain JavaScript.** The extension has no TypeScript and no bundler. It is tested end to end through Playwright.

@@ -16,6 +16,10 @@
   let editing = null;          // the draft being edited
   let link = null;             // {lead_id, person_id} this email belongs to
   let bodyEdited = false;
+  let othersOff = new Set();    // people at the lead you unticked under "Send this to the other people"
+  let typed = new Map();        // "personId:channel" -> an email or LinkedIn link you pasted for them
+  let copies = new Map();       // personId -> their copy, once you changed it on its tab
+  let shownCopy = null;         // the person whose tab is open
   let busy = false;
   let lastDeleted = null;
   let lastPaused = "";
@@ -46,6 +50,14 @@
     return n;
   }
   const hidden = (text) => el("span", { class: "sr-only", text });
+  // A LinkedIn profile as a link that opens in a new tab: "linkedin.com/in/raj". Only real profile URLs.
+  function profileLink(url, text) {
+    const m = (url || "").trim().match(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([^/?#\s]+)/i);
+    if (!m) return null;
+    const href = `https://www.linkedin.com/in/${m[1]}/`;
+    return el("a", { href, target: "_blank", rel: "noopener noreferrer" },
+              text || `linkedin.com/in/${decodeURIComponent(m[1])}`, hidden(" (opens in a new tab)"));
+  }
 
   // -- times ------------------------------------------------------------------------------
   function clock(d, tz) {
@@ -84,11 +96,179 @@
     const lead = next && data.leads.find((l) => l.id === next.lead_id);
     if ((next?.lead_id || null) !== before) {
       $("company-link").textContent = lead ? `Linked to the lead ${lead.name}.` : "Not linked to a lead.";
+      othersOff = new Set();
+      typed = new Map();
+      copies = new Map();
     }
+    renderOthers();
   }
 
-  function fill(text) {
-    const values = { first_name: $("first_name").value.trim(), company: $("company").value.trim(),
+  // -- everyone else at the lead (CEO, CTO, ...): one draft each ------------------------
+  const contactOf = (f, c) => (c === "email" ? f.email : f.linkedin) || typed.get(`${f.id}:${c}`) || "";
+  const draftedOn = (personId) => new Set(data.drafts
+    .filter((d) => d.person_id === personId && d.status !== "gone").map((d) => d.channel || "email"));
+
+  function otherPeople() {
+    const lead = !editing && link && data.leads.find((l) => l.id === link.lead_id);
+    if (!lead) return { lead: null, people: [] };
+    const to = $("to").value.trim().toLowerCase();
+    const slug = (u) => ((u || "").toLowerCase().match(/linkedin\.com\/in\/([^/?#\s]+)/) || [])[1] || "";
+    const li = slug($("linkedin").value);
+    const people = lead.founders.filter((f) => f.id !== link.person_id  // not the person this draft is to
+      && !(to && (f.email || "").toLowerCase() === to) && !(li && slug(f.linkedin) === li));
+    return { lead, people };
+  }
+
+  function renderOthers() {
+    const { lead, people } = otherPeople();
+    $("others").hidden = !people.length;
+    if (!people.length) { $("others-list").replaceChildren(); return; }
+    const w = wants();
+    const chans = ["email", "linkedin"].filter((c) => w[c]);
+    $("others-legend").textContent = `Send this to the other people at ${lead.name} too`;
+    $("others-list").replaceChildren(...people.map((f) => {
+      const had = draftedOn(f.id);
+      const who = `${f.name}${f.title ? ` (${f.title})` : ""}`;
+      const cb = el("input", { type: "checkbox", value: String(f.id) });
+      const row = el("div", { class: "other" });
+      const parts = [];   // what we know per channel, or a box to paste it into
+      const boxes = [];
+      for (const c of chans) {
+        const what = c === "email" ? "email" : "LinkedIn link";
+        if (had.has(c)) parts.push(`already has ${c === "email" ? "an email" : "a LinkedIn"} draft`);
+        else if ((c === "email" ? f.email : f.linkedin)) { /* shown on the contacts line below */ }
+        else {
+          const id = `paste-${f.id}-${c}`;
+          const input = el("input", { type: c === "email" ? "email" : "url", id, autocomplete: "off", spellcheck: "false",
+            placeholder: c === "email" ? "name@company.com" : "https://www.linkedin.com/in/their-name/" });
+          input.value = typed.get(`${f.id}:${c}`) || "";
+          input.addEventListener("input", () => {
+            typed.set(`${f.id}:${c}`, input.value.trim());
+            const ready = canSend(f, chans);
+            cb.disabled = !ready;
+            if (ready && !othersOff.has(f.id)) cb.checked = true;
+            if (!ready) cb.checked = false;
+            renderCopies();
+          });
+          boxes.push(el("label", { class: "paste", for: id }, `Paste ${firstName(f.name)}'s ${what} here:`), input);
+        }
+      }
+      cb.disabled = !canSend(f, chans);
+      cb.checked = !cb.disabled && !othersOff.has(f.id);
+      cb.addEventListener("change", () => {
+        if (cb.checked) othersOff.delete(f.id); else othersOff.add(f.id);
+        renderCopies();
+      });
+      const text = parts.length ? `${who}: ${parts.join(", ")}` : who;
+      const known = [f.email && el("span", { text: `Email: ${f.email}` }),
+                     f.linkedin && el("span", {}, "LinkedIn: ", profileLink(f.linkedin) || f.linkedin)].filter(Boolean);
+      const contacts = known.length ? el("p", { class: "contacts" }) : null;
+      known.forEach((k, i) => contacts.append(...(i ? [" · ", k] : [k])));
+      row.append(el("label", {}, cb, el("span", { text })), ...(contacts ? [contacts] : []), ...boxes);
+      return row;
+    }));
+    renderCopies();
+  }
+
+  // -- each ticked person's copy, one tab each ------------------------------------------
+  function ticked() {
+    const { people } = otherPeople();
+    return people.filter((f) => {
+      const cb = $("others-list").querySelector(`input[value="${f.id}"]`);
+      return cb && cb.checked && !cb.disabled;
+    });
+  }
+
+  // The main text with their first name: the main person's name swapped for theirs.
+  function copyFor(f, text) {
+    const mainFirst = $("first_name").value.trim();
+    const first = firstName(f.name);
+    const esc = mainFirst.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return fill(mainFirst ? (text || "").replace(new RegExp(`\\b${esc}\\b`, "g"), first) : text, first);
+  }
+  const bodyOf = (f) => (copies.has(f.id) ? copies.get(f.id) : copyFor(f, $("body").value));
+
+  function renderCopies() {
+    const people = editing ? [] : ticked();
+    $("copies").hidden = !people.length;
+    if (!people.length) { $("copies-tabs").replaceChildren(); shownCopy = null; return; }
+    if (!people.some((f) => f.id === shownCopy)) shownCopy = people[0].id;
+    $("copies-tabs").replaceChildren(...people.map((f) => {
+      const on = f.id === shownCopy;
+      const tab = el("button", { type: "button", role: "tab", id: `copy-tab-${f.id}`, "aria-controls": "copies-panel",
+        "aria-selected": String(on), tabindex: on ? "0" : "-1" }, firstName(f.name) + (copies.has(f.id) ? " (changed)" : ""));
+      tab.addEventListener("click", () => showCopy(f.id, true));
+      return tab;
+    }));
+    fillCopyPanel();
+  }
+
+  function fillCopyPanel() {
+    const f = ticked().find((x) => x.id === shownCopy);
+    if (!f) return;
+    $("copies-panel").setAttribute("aria-labelledby", `copy-tab-${f.id}`);
+    $("copy-label").textContent = `${f.name}'s copy`;
+    if (document.activeElement !== $("copy-body")) $("copy-body").value = bodyOf(f);
+    $("copy-reset").hidden = !copies.has(f.id);
+    $("copy-reset").textContent = `Undo my changes to ${firstName(f.name)}'s copy`;
+  }
+
+  function showCopy(id, focusTab) {
+    shownCopy = id;
+    renderCopies();
+    if (focusTab) $(`copy-tab-${id}`).focus();
+  }
+
+  $("copies-tabs").addEventListener("keydown", (ev) => {  // arrow keys move between names
+    const people = ticked();
+    const i = people.findIndex((f) => f.id === shownCopy);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: people.length - 1 }[ev.key];
+    if (to === undefined) return;
+    ev.preventDefault();
+    showCopy(people[(to + people.length) % people.length].id, true);
+  });
+  $("copy-body").addEventListener("input", () => {
+    const tab = $(`copy-tab-${shownCopy}`);
+    const first = !copies.has(shownCopy);
+    copies.set(shownCopy, $("copy-body").value);
+    if (first && tab) { tab.textContent += " (changed)"; $("copy-reset").hidden = false; }
+  });
+  $("copy-reset").addEventListener("click", () => {
+    const f = ticked().find((x) => x.id === shownCopy);
+    copies.delete(shownCopy);
+    renderCopies();
+    $("copy-body").focus();
+    if (f) say(`${firstName(f.name)}'s copy is back to the text above, with their name.`);
+  });
+
+  // a channel we can write to them on: known or pasted, and no draft of theirs there yet
+  const canSend = (f, chans) => chans.some((c) => contactOf(f, c) && !draftedOn(f.id).has(c));
+
+  // The same text with their first name: the main person's name swapped for theirs.
+  async function saveOthers(chans) {
+    const saved = [], failed = [];
+    for (const f of ticked()) {
+      const first = firstName(f.name);
+      for (const c of chans) {
+        if (!contactOf(f, c) || draftedOn(f.id).has(c)) continue;
+        const p = payloadFor(c);
+        const body = c === "linkedin" && ownLinkedInText() ? copyFor(f, $("li_body").value) : bodyOf(f);
+        Object.assign(p, { id: null, person_id: f.id, address: contactOf(f, c), name: first,
+                           subject: c === "linkedin" ? "" : copyFor(f, $("subject").value), body });
+        try {
+          const d = await api("POST", "/outreach/drafts", p);
+          data.drafts.push(d);
+          saved.push(d);
+        } catch (e) {
+          failed.push(`${f.name} (${e.message})`);
+        }
+      }
+    }
+    return { saved, failed };
+  }
+
+  function fill(text, first = $("first_name").value.trim()) {
+    const values = { first_name: first, company: $("company").value.trim(),
                      companyName: $("company").value.trim(), my_name: data.my_name || "" };
     return (text || "").replace(/\{(first_name|company|companyName|my_name)\}/g, (m, k) => values[k] || m);
   }
@@ -101,9 +281,10 @@
     const v = $("version");
     v.replaceChildren(...data.versions.map((x) => el("option", { value: x.name, text: x.name })));
     if (data.variant) v.value = data.variant;
-    const s = $("subject");
+    const s = $("subject-pick");
     s.replaceChildren(...data.subjects.map((x) => el("option", { value: x.subject,
       text: x.sent ? `${x.subject} (${x.sent} sent, ${x.rate ?? 0}% replied)` : `${x.subject} (not sent yet)` })));
+    $("subject").value = s.value;  // the suggested one; type over it to write your own
     $("lead-names").replaceChildren(...data.leads.map((l) => el("option", { value: l.name })));
   }
 
@@ -161,6 +342,7 @@
     if (ownLinkedInText() && !$("li_body").value.trim()) $("li_body").value = $("body").value;  // start from the email
     $("body-count").hidden = !w.linkedin || ownLinkedInText();
     countChars(false);
+    renderOthers();
   }
 
   let wasOver = false;
@@ -183,6 +365,7 @@
     const keep = ["email", "linkedin"].filter((c) => box(c).checked && !box(c).disabled);
     editing = null;
     form.reset();
+    showProfileLink();
     clearErrors();
     setLink(null);
     $("company-link").textContent = "";
@@ -203,16 +386,15 @@
     const li = d.channel === "linkedin";
     setChannels([li ? "linkedin" : "email"], true);
     $(li ? "linkedin" : "to").value = d.address;
+    showProfileLink();
     $("first_name").value = d.name || "";
     $("company").value = d.company || "";
     setLink(d.lead_id ? { lead_id: d.lead_id, person_id: d.person_id } : null);
     if (d.variant && data.versions.some((v) => v.name === d.variant)) $("version").value = d.variant;
-    if (li) { /* no subject */ }
-    else if (d.subject_pick && data.subjects.some((s) => s.subject === d.subject_pick)) $("subject").value = d.subject_pick;
-    else {  // a subject written by hand: keep it as its own option
-      const opt = el("option", { value: d.subject, text: `${d.subject} (this draft)` });
-      $("subject").prepend(opt);
-      $("subject").value = d.subject;
+    if (!li) {  // a picked one keeps its {company} so it still counts in the Subjects tab
+      const picked = d.subject_pick && data.subjects.some((s) => s.subject === d.subject_pick);
+      $("subject").value = picked ? d.subject_pick : d.subject;
+      if (picked) $("subject-pick").value = d.subject_pick;
     }
     $("body").value = d.body;
     bodyEdited = true;
@@ -260,8 +442,9 @@
 
   function row(d) {
     const tr = el("tr", { "data-id": String(d.id) });
-    tr.append(el("th", { scope: "row" }, el("span", { text: d.name || d.address }),
-                 d.name ? el("span", { class: "addr", text: d.address }) : null));
+    const addr = (d.channel === "linkedin" && profileLink(d.address)) || el("span", { text: d.address });
+    tr.append(el("th", { scope: "row" }, d.name ? el("span", { text: d.name }) : null,
+                 el("span", { class: "addr" }, addr)));
     tr.append(el("td", { text: d.company || "" }), el("td", { text: chName(d) }),
               el("td", { text: d.subject || (d.channel === "linkedin" ? "None (LinkedIn)" : "(no subject)") }), statusCell(d));
     const td = el("td");
@@ -463,13 +646,18 @@
         if (i >= 0) data.drafts[i] = saved; else data.drafts.push(saved);
         done.push(saved);
       }
+      const others = editing ? { saved: [], failed: [] } : await saveOthers(chans);
       render();
       const said = done.map((d) => (d.channel === "linkedin" ? `the LinkedIn message to ${d.address}`
         : `the email to ${d.address} (in Gmail Drafts too)`)).join(" and ");
       if (editing) endEdit(`Saved your changes to ${said}.`);
       else {
         newDraft();
-        say(`Saved ${said}. ${unsentCount()} unsent.`);
+        const also = others.saved.length
+          ? ` Also saved ${others.saved.length} more: to ${others.saved.map((d) => d.address).join(", ")}. Edit any of them in the list below.`
+          : "";
+        const fail = others.failed.length ? ` Couldn't save the drafts to ${others.failed.join(", ")}.` : "";
+        say(`Saved ${said}.${also}${fail} ${unsentCount()} unsent.`);
       }
     } catch (e) {
       if (done.length) {  // the email went in; don't make it twice on the next Save
@@ -506,27 +694,43 @@
   $("li_body").addEventListener("input", () => countChars());
 
   $("cancel-edit").addEventListener("click", () => endEdit("Stopped editing. The draft is unchanged."));
-  $("body").addEventListener("input", () => { bodyEdited = true; countChars(); });
+  $("body").addEventListener("input", () => { bodyEdited = true; countChars(); fillCopyPanel(); });
+  $("first_name").addEventListener("input", fillCopyPanel);
   for (const f of ["first_name", "company"]) {  // the template's names follow the fields until you edit the text
-    $(f).addEventListener("change", () => { if (!bodyEdited) $("body").value = fill(versionText($("version").value)); });
+    $(f).addEventListener("change", () => {
+      if (!bodyEdited) $("body").value = fill(versionText($("version").value));
+      fillCopyPanel();
+    });
   }
   $("version").addEventListener("change", () => {
     if (!bodyEdited) {
       $("body").value = fill(versionText($("version").value));
+      fillCopyPanel();
       say(`The email text is now ${$("version").value}.`);
     } else {
       say("Kept your edited text. Press Use this version's text to replace it.");
     }
   });
+  $("subject-pick").addEventListener("change", () => {
+    $("subject").value = $("subject-pick").value;
+    say(`Subject set to "${$("subject").value}". You can still change it in the Subject line box.`);
+  });
   $("load-version").addEventListener("click", () => {
     $("body").value = fill(versionText($("version").value));
     bodyEdited = false;
+    fillCopyPanel();
     say(`Replaced the email text with ${$("version").value}.`);
   });
   $("company").addEventListener("change", () => {
     const lead = leadByName($("company").value);
     setLink(lead ? { lead_id: lead.id, person_id: link?.lead_id === lead.id ? link.person_id : null } : null);
   });
+  for (const f of ["to", "linkedin"]) $(f).addEventListener("change", renderOthers);
+  function showProfileLink() {
+    const a = profileLink($("linkedin").value, "Open this profile");
+    $("linkedin-open").replaceChildren(...(a ? [a] : []));
+  }
+  $("linkedin").addEventListener("input", showProfileLink);  // that person isn't one of "the others"
   $("to").addEventListener("change", () => {
     if ($("company").value.trim()) return;
     const lead = leadByDomain($("to").value.trim());
@@ -644,21 +848,28 @@
       return true;
     }
     const ch = q.get("channel") === "linkedin" ? "linkedin" : "email";
-    const existing = data.drafts.find((d) => d.lead_id === leadId && (d.channel || "email") === ch && OPEN.includes(d.status));
+    const founder = lead.founders.find((f) => f.id === Number(q.get("person")));
+    const slug = (u) => ((u || "").toLowerCase().match(/linkedin\.com\/in\/([^/?#\s]+)/) || [])[1] || "";
+    const theirs = (d) => d.person_id === founder.id || (!d.person_id  // written by hand: matched by address
+      && (ch === "linkedin" ? slug(d.address) && slug(d.address) === slug(founder.linkedin)
+        : d.address.toLowerCase() === (founder.email || "").toLowerCase()));
+    const existing = data.drafts.find((d) => d.lead_id === leadId && (d.channel || "email") === ch
+      && OPEN.includes(d.status) && (!founder || theirs(d)));  // this person's own draft
     if (existing) {
       startEdit(existing);
-      say(`${lead.name} already has a draft; it's open for editing.`);
+      say(`${existing.name || lead.name} already has a ${ch === "linkedin" ? "LinkedIn" : "email"} draft; it's open for editing.`);
       return true;
     }
-    const founder = lead.founders.find((f) => f.id === Number(q.get("person")));
     setChannels([ch], false);
     $("to").value = founder?.email || lead.email || "";  // both known ones, for ticking the other channel too
     $("linkedin").value = founder?.linkedin || "";
+    showProfileLink();
     $("first_name").value = firstName(founder?.name);
     $("company").value = lead.name;
     setLink({ lead_id: lead.id, person_id: founder?.id ?? null });
     if (!bodyEdited) $("body").value = fill(versionText($("version").value));  // names in, not {company}
     countChars(false);
+    fillCopyPanel();
     heading.textContent = `New draft to ${founder ? `${founder.name} at ` : ""}${lead.name}`;
     heading.focus();
     say(`Started a draft to ${founder ? `${founder.name} at ` : ""}${lead.name}. `

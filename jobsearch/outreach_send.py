@@ -297,6 +297,13 @@ def save_draft(svc, data: dict) -> dict:
                 tuple(vals.values()),
             )
             rid = cur.lastrowid
+        if (
+            person_id and clean["channel"] == "linkedin"
+        ):  # a profile found by hand is theirs from now on
+            svc.conn.execute(
+                "UPDATE lead_people SET linkedin = ? WHERE id = ? AND COALESCE(linkedin, '') = ''",
+                (clean["address"], person_id),
+            )
         # an address found by hand is this lead's from now on (replies, Backdoor imports)
         if lead_id and clean["channel"] == "email":
             from .leads.store import add_contact
@@ -740,6 +747,38 @@ def page_data(svc) -> dict:
                 }
             )
     return out
+
+
+def person_drafts(conn) -> dict[int, list[dict]]:
+    """lead id -> its open drafts, one per person and channel (the leads page's per-founder buttons)."""
+    out: dict[int, list[dict]] = {}
+    for r in conn.execute(
+        f"SELECT * FROM outreach_drafts WHERE lead_id IS NOT NULL AND status IN {OPEN} ORDER BY id"
+    ):
+        d = {k: r[k] for k in ("id", "person_id", "channel", "status", "send_at")}
+        if not d["person_id"]:  # written by hand: whose is it, by their email or profile
+            hit = conn.execute(
+                "SELECT person_id FROM lead_contacts WHERE lead_id = ? AND kind = 'email' "
+                "AND lower(value) = lower(?) AND person_id IS NOT NULL",
+                (r["lead_id"], r["address"]),
+            ).fetchone() or next(
+                (
+                    (p["id"],)
+                    for p in conn.execute(
+                        "SELECT id, linkedin FROM lead_people WHERE lead_id = ?", (r["lead_id"],)
+                    )
+                    if p["linkedin"] and _slug(p["linkedin"]) == _slug(r["address"])
+                ),
+                None,
+            )
+            d["person_id"] = hit[0] if hit else None
+        out.setdefault(r["lead_id"], []).append(d)
+    return out
+
+
+def _slug(url: str) -> str:
+    m = LINKEDIN.match((url or "").strip())
+    return m.group(1).lower() if m else ""
 
 
 def lead_drafts(conn) -> dict[int, dict]:

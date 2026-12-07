@@ -152,9 +152,10 @@ def card(co: dict) -> dict:
 
 
 def data(conn) -> dict:
-    from ..outreach_send import lead_drafts
+    from ..outreach_send import lead_drafts, person_drafts
 
     drafts = lead_drafts(conn)  # a first email written on /outreach and not sent yet
+    per_person = person_drafts(conn)
     why_in = {
         r["lead_id"]: r["reason"]
         for r in conn.execute(  # the panel's (or Sonnet's) reason, funding leads
@@ -173,6 +174,7 @@ def data(conn) -> dict:
         {
             **card(c),
             "draft": drafts.get(c["id"]),
+            "drafts": per_person.get(c["id"], []),
             "panel": why_in.get(c["id"]),
             "sources": [
                 s

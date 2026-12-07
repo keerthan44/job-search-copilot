@@ -589,6 +589,13 @@ def _send_loop(svc, every: float = 30) -> None:
                 log.info("outreach send: %s", sent)
         except BaseException:
             log.exception("outreach sending failed")
+        try:  # drafts saved, scheduled, failed or deleted show in the Cold Outreach tab
+            from .sent_emails import push_outreach, unsent_changed
+
+            if unsent_changed(svc):
+                push_outreach(svc)
+        except BaseException:
+            log.exception("Cold Outreach draft rows failed")
         time.sleep(every)
 
 

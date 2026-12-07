@@ -775,6 +775,14 @@ def check_sequence(svc, seq: dict, now: datetime | None = None) -> dict:
                     if had_draft
                     else ""
                 )
+                stopped = []
+                for o in colleagues(svc.conn, seq):  # one reply from the company is enough
+                    stop(svc, o["address"])
+                    stopped.append(o["name"] or o["address"])
+                if stopped:
+                    note += (
+                        f"\nFollow-ups to {', '.join(stopped)} at the same company are stopped too."
+                    )
                 notify(
                     svc,
                     f":tada: *{who(seq)} replied*\n>{text[:300]}{'…' if len(text) > 300 else ''}\n"
@@ -1047,6 +1055,41 @@ def notify(
             svc.conn.execute(
                 "UPDATE outreach_sequences SET slack_ts = ? WHERE address = ?", (ts, address)
             )
+
+
+def colleagues(conn, seq: dict) -> list[dict]:
+    """Other people at the same company with follow-ups running: same lead (their /outreach drafts),
+    same company name, or the same work email domain."""
+    from .sent_emails import company_domain
+
+    me = seq["address"]
+    leads = {
+        r[0]
+        for r in conn.execute(
+            "SELECT lead_id FROM outreach_drafts WHERE address = ? AND lead_id IS NOT NULL", (me,)
+        )
+    }
+    co = (seq.get("company") or "").strip().lower()
+    dom = company_domain(me)
+    out = []
+    for o in conn.execute(
+        "SELECT * FROM outreach_sequences WHERE status = 'active' AND address != ?", (me,)
+    ):
+        o = dict(o)
+        theirs = {
+            r[0]
+            for r in conn.execute(
+                "SELECT lead_id FROM outreach_drafts WHERE address = ? AND lead_id IS NOT NULL",
+                (o["address"],),
+            )
+        }
+        if (
+            (leads & theirs)
+            or (co and (o["company"] or "").strip().lower() == co)
+            or (dom and company_domain(o["address"]) == dom)
+        ):
+            out.append(o)
+    return out
 
 
 def stop(svc, address: str) -> tuple[str, bool]:

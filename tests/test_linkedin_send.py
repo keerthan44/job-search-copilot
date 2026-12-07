@@ -18,12 +18,15 @@ PAGE = """<!doctype html><title>{title}</title><h2>0 notifications</h2><main>
 window.sent = []; window.wrong = 0; window.noteMax = {note_max};
 function composer(inmail, credits) {{
   const d = document.createElement('div'); d.setAttribute('role', 'dialog');
+  // LinkedIn (Dec 2026) puts the message window in the open shadow root of #interop-outlet
+  const outlet = document.getElementById('interop-outlet');
+  const parent = outlet ? (outlet.shadowRoot || outlet.attachShadow({{mode: 'open'}})) : document.body;
   d.innerHTML = (inmail ? '<p>' + credits + ' InMail credits</p>' : '') +
     '<div role="textbox" contenteditable="true"></div><button>Send</button><button aria-label="Close your conversation">x</button>';
   const box = d.querySelector('[role=textbox]');
   d.querySelector('button').onclick = () => {{ window.sent.push({{via: inmail ? 'inmail' : 'message', text: box.innerText}}); box.innerText = ''; }};
   d.querySelector('[aria-label^=Close]').onclick = () => d.remove();
-  document.body.append(d);
+  parent.append(d);
 }}
 function invite() {{
   const d = document.createElement('div'); d.setAttribute('role', 'dialog');
@@ -152,3 +155,57 @@ def test_ten_or_more_credits_isnt_read_as_none(browser, credits):
 def test_no_credits_left_sends_nothing(browser):
     out, sent = run(browser, PREMIUM.format(credits=0), "x" * 301)
     assert not out["ok"] and out["error"] == "No InMail credits left" and sent == []
+
+
+def test_a_message_window_inside_a_shadow_root_is_found(browser):
+    # Manmohit, 4-Dec: the InMail window opened, but in #interop-outlet's shadow root, so the old
+    # script reported "Pressed Message, but no message window opened"
+    out, sent = run(
+        browser, '<div id="interop-outlet"></div>' + PREMIUM.format(credits=5), "x" * 400
+    )
+    assert out["ok"] and out["via"] == "inmail" and sent == [{"via": "inmail", "text": "x" * 400}]
+
+
+# The Message button is a link to LinkedIn's message page; in a background tab its pop-up never draws
+NO_POPUP = (
+    '<a aria-label="Message Ana Lopez" href="https://www.linkedin.com/messaging/compose/'
+    '?recipient=ACo1&interop=msgOverlay" onclick="event.preventDefault()">Message</a>'
+)
+
+
+def test_no_pop_up_means_open_the_full_message_page(browser):
+    out, sent = run(browser, NO_POPUP, "x" * 400)
+    assert sent == [] and out["name"] == "Ana Lopez" and out["inmailOk"] is True
+    assert out["compose"] == "https://www.linkedin.com/messaging/compose/?recipient=ACo1"
+    short, _ = run(browser, NO_POPUP, "short")  # fits a connection note: an InMail waits for that
+    assert short["inmailOk"] is False
+
+
+def compose_page(browser, step, inmail=False, to="Ana Lopez"):
+    page = browser.new_page()
+    page.set_content(
+        f"<title>Messaging | LinkedIn</title><main><h2>{to}</h2><form>"
+        + ("<p>Premium InMail composer. Use 1 of 15 InMail credits</p>" if inmail else "")
+        + '<div class="msg-form__contenteditable" contenteditable="true"></div>'
+        '<button onclick="event.preventDefault(); window.sent.push(document.querySelector'
+        "('[contenteditable]').innerText); document.querySelector('[contenteditable]').innerText=''\">"
+        "Send</button></form></main><script>window.sent = []</script>"
+    )
+    page.add_script_tag(content=JS)
+    out = page.evaluate("([s]) => sendLinkedInPage('Hi Ana', 300, s)", [step])
+    sent = page.evaluate("window.sent")
+    page.close()
+    return out, sent
+
+
+def test_the_full_message_page_sends_a_free_message_or_an_allowed_inmail(browser):
+    out, sent = compose_page(browser, {"compose": True, "name": "Ana Lopez"})
+    assert out["ok"] and out["via"] == "message" and sent == ["Hi Ana"]
+    out, sent = compose_page(browser, {"compose": True, "name": "Ana Lopez"}, inmail=True)
+    assert out == {"ok": False, "inmail": True} and sent == []  # back for a connection note
+    out, sent = compose_page(
+        browser, {"compose": True, "name": "Ana Lopez", "inmailOk": True}, inmail=True
+    )
+    assert out["ok"] and out["via"] == "inmail" and sent == ["Hi Ana"]
+    out, sent = compose_page(browser, {"compose": True, "name": "Ana Lopez"}, to="Bo Ray")
+    assert not out["ok"] and "isn't addressed to Ana Lopez" in out["error"] and sent == []

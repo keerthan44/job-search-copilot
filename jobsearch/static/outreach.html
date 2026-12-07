@@ -47,6 +47,7 @@
         <input type="url" id="linkedin" name="linkedin" autocomplete="off" spellcheck="false"
                autocapitalize="off" aria-describedby="linkedin-hint">
         <span id="linkedin-hint" class="hint">The founder's profile, e.g. https://www.linkedin.com/in/their-name/.</span>
+        <p id="linkedin-open" class="open-link"></p>
         <p id="linkedin-error" class="error" hidden></p>
       </div>
       <div class="field">
@@ -66,6 +67,13 @@
         <p id="company-error" class="error" hidden></p>
       </div>
     </div>
+    <fieldset id="others" class="others" aria-describedby="others-hint" hidden>
+      <legend id="others-legend">Send this to the other people at this company too</legend>
+      <span id="others-hint" class="hint">Each ticked person gets their own copy with their own name in it. Don't
+        have someone's email or LinkedIn? Paste it in the box next to their name. You can change any copy later in
+        the list at the bottom of this page.</span>
+      <div id="others-list"></div>
+    </fieldset>
     <div class="grid">
       <div class="field">
         <label for="version">Template version</label>
@@ -75,8 +83,12 @@
       </div>
       <div class="field wide" id="subject-field">
         <label for="subject">Subject line</label>
-        <select id="subject" name="subject_pick"></select>
+        <input type="text" id="subject" name="subject" autocomplete="off" aria-describedby="subject-hint">
+        <span id="subject-hint" class="hint">Type your own, or pick one from your Subjects tab below. A picked one you
+          don't change counts toward its reply rate there.</span>
         <p id="subject-error" class="error" hidden></p>
+        <label for="subject-pick" class="pick-label">Or pick one from your Subjects tab</label>
+        <select id="subject-pick"></select>
       </div>
     </div>
     <div class="field">
@@ -96,6 +108,17 @@
       <span id="li_body-hint" class="hint">No subject on LinkedIn. <span id="li_body-count"></span></span>
       <p id="li_body-error" class="error" hidden></p>
     </div>
+    <section id="copies" class="copies" aria-labelledby="copies-heading" hidden>
+      <h3 id="copies-heading">Everyone's copy</h3>
+      <p id="copies-hint" class="hint">Click a name to read their copy. Change it here if you want something different
+        for them; otherwise it follows the text above, with their name.</p>
+      <div id="copies-tabs" role="tablist" aria-labelledby="copies-heading"></div>
+      <div id="copies-panel" role="tabpanel" tabindex="-1">
+        <label for="copy-body" id="copy-label"></label>
+        <textarea id="copy-body" rows="10"></textarea>
+        <button type="button" id="copy-reset" hidden></button>
+      </div>
+    </section>
     <div class="buttons">
       <button type="submit" id="save" class="primary">Save draft</button>
       <button type="button" id="cancel-edit" hidden>Cancel editing</button>

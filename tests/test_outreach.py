@@ -331,7 +331,7 @@ def test_a_sent_first_email_starts_follow_ups_and_each_step_becomes_a_draft(svc)
     assert tuple(row) == ("Sesame", 0, "Not another job application")
     cells = svc.fake_sheets.cells["Cold Outreach"][0]
     assert cells[0]["userEnteredValue"]["stringValue"] == "Sesame"
-    assert cells[6]["userEnteredValue"]["stringValue"].startswith("FU1 due ")
+    assert cells[7]["userEnteredValue"]["stringValue"].startswith("FU1 due ")
     assert outreach.tick(svc)["matched"] == 0  # matched once
 
     # Not due yet, and not before 9:00 on the day: no draft.
@@ -440,7 +440,7 @@ def test_a_reply_stops_follow_ups_until_resume_is_pressed(svc):
         == 1
     )
     assert (
-        svc.fake_sheets.cells["Cold Outreach"][0][6]["userEnteredValue"]["stringValue"] == "Replied"
+        svc.fake_sheets.cells["Cold Outreach"][0][7]["userEnteredValue"]["stringValue"] == "Replied"
     )
     # Days later, still nothing without the button.
     assert outreach.tick(svc, at(due + timedelta(days=10)))["drafts"] == 0
@@ -623,3 +623,29 @@ def test_each_channel_retries_only_its_own_failed_messages(tmp_path):
         )
         n.retry_failed()
     assert sent == {"#main": ["old"], "#out": ["outreach"]}
+
+
+def test_a_reply_from_one_person_stops_follow_ups_to_everyone_at_that_company(svc):
+    first_id, _ = send_first(svc)
+    send_first(svc, address="raj@gmail.com")  # the CTO, same company
+    send_first(svc, address="bo@gmail.com", company="Other")
+    outreach.tick(svc)
+    assert {seq(svc, a)["company"] for a in ("ana@gmail.com", "raj@gmail.com")} == {"Sesame"}
+    svc.fake_gmail.add(
+        "Ana <ana@gmail.com>",
+        "me@example.com",
+        "Re: hi",
+        "Sure, Thursday works.",
+        datetime.now(UTC) + timedelta(hours=2),
+        labels=("INBOX",),
+        thread=svc.fake_gmail.msgs[first_id]["threadId"],
+    )
+    outreach.tick(svc)
+    assert [seq(svc, a)["status"] for a in ("ana@gmail.com", "raj@gmail.com", "bo@gmail.com")] == [
+        "replied",
+        "stopped",
+        "active",
+    ]
+    reply = next(p["text"] for p in svc.slack.posts if "replied" in p["text"])
+    assert "at the same company are stopped too" in reply
+    assert outreach.resume(svc, "raj@gmail.com")[1]  # each can still be resumed on its own

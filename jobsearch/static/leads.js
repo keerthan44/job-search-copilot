@@ -13,6 +13,7 @@
     us_only: "M4 22V4M4 4h13l-2 4 2 4H4",
     not_remote: "M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4",
     no_roles: "M5 12h14",
+    clock: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2",
   };
   let all = [];
   let totals = {};
@@ -135,8 +136,32 @@
     const sub = el("p", { class: "meta" }, meta ? el("span", { text: meta }) : null);
     const page = link(c.source_url, c.source === "funding" ? "Funding news" : "YC page", `about ${c.name}`);
     if (page) sub.append(meta ? " · " : "", page);
-    h.append(el("div", { class: "head-main" }, title, sub), remoteBadge(c));
+    h.append(el("div", { class: "head-main" }, title, sub),
+             el("div", { class: "head-tags" }, remoteBadge(c), sendTag(c)));
     return h;
+  }
+
+  // Under the remote badge: when this company's first messages go out, if any are waiting.
+  function sendTag(c) {
+    const ds = c.drafts || [];
+    if (!ds.length) return null;
+    const people = new Set(ds.map((d) => d.person_id ?? `d${d.id}`)).size;
+    const many = people > 1 ? ` · ${people} people` : "";
+    const times = ds.filter((d) => d.status === "scheduled" && d.send_at).map((d) => d.send_at).sort();
+    let text, kind = "scheduled";
+    if (times.length) text = `Scheduled: ${sendTime(times[0])}${many}`;
+    else if (ds.some((d) => d.status === "failed")) { text = `Send failed${many}`; kind = "us_only"; }
+    else text = `Draft saved, not scheduled${many}`;
+    return el("span", { class: `badge ${kind}` }, icon(ICON.clock), el("span", { text }));
+  }
+
+  function sendTime(iso) {  // "Fri 4 Dec, 8:01 am ET (6:31 pm IST)"
+    const t = new Date(iso);
+    const at = (tz) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz })
+      .format(t).replace(" AM", " am").replace(" PM", " pm");
+    const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short",
+                                                   timeZone: "America/New_York" }).format(t).replace(",", "");
+    return `${day}, ${at("America/New_York")} ET (${at("Asia/Kolkata")} IST)`;
   }
 
   function why(c) {
@@ -218,16 +243,16 @@
       const li = el("li", { class: "person" }, el("span", { class: "person-name", text: f.name }),
                     f.title ? el("span", { class: "source", text: ` · ${f.title}` }) : null);
       const links = el("div", { class: "links" });
-      if (f.id != null) {  // the /outreach page, same tab
-        const q = new URLSearchParams({ lead: c.id, person: f.id });
-        const a = link(`/outreach?${q}`, c.draft ? "Edit draft" : "Draft email", `to ${f.name} at ${c.name}`, false);
-        a.classList.add("btn-link");
-        links.append(a);
-        if (f.linkedin) {  // a first LinkedIn message, written on /outreach too
-          const lq = new URLSearchParams({ lead: c.id, person: f.id, channel: "linkedin" });
-          const m = link(`/outreach?${lq}`, "Message on LinkedIn", `to ${f.name} at ${c.name}`, false);
-          m.classList.add("btn-link");
-          links.append(m);
+      if (f.id != null) {  // the /outreach page, same tab: this person's own draft on each channel
+        const mine = (c.drafts || []).filter((d) => d.person_id === f.id);
+        for (const ch of ["email", "linkedin"]) {
+          const d = mine.find((x) => x.channel === ch);
+          const q = new URLSearchParams({ lead: c.id, person: f.id, ...(ch === "linkedin" ? { channel: ch } : {}) });
+          const text = ch === "email" ? (d ? "Edit email draft" : "Draft email")
+            : (d ? "Edit LinkedIn draft" : "Message on LinkedIn");
+          const a = link(`/outreach?${q}`, text, `to ${f.name} at ${c.name}`, false);
+          a.classList.add("btn-link");
+          links.append(a);
         }
       }
       for (const [key, label] of [["linkedin", "LinkedIn"], ["twitter", "X"], ["github", "GitHub"]]) {
@@ -328,25 +353,8 @@
     return box;
   }
 
-  function draftNote(d) {  // a first email written on /outreach and not sent yet
-    const p = el("p", { class: "draft-note" });
-    if (d.status === "scheduled" && d.send_at) {
-      const t = new Date(d.send_at);
-      const fmt = (tz) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz })
-        .format(t).replace(" AM", " am").replace(" PM", " pm");
-      const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short",
-                                                     timeZone: "America/New_York" }).format(t).replace(",", "");
-      p.append(`Scheduled: ${day}, ${fmt("America/New_York")} ET (${fmt("Asia/Kolkata")} IST). `);
-    } else {
-      p.append(d.status === "failed" ? "Draft saved; its last send failed. " : "Draft saved, not sent yet. ");
-    }
-    p.append(el("a", { href: "/outreach" }, "See drafts"));
-    return p;
-  }
-
   function actions(c) {
     const box = el("div", { class: "actions" });
-    if (c.draft) box.append(draftNote(c.draft));
     const email = c.contacts.find((k) => k.kind === "email" && k.label !== "unverified")
       || c.contacts.find((k) => k.kind === "email");
     if (email) {

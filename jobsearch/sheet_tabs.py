@@ -64,7 +64,13 @@ SUBJECT_SEEDS = [  # the user's own, lower case, plus two from the founder-perso
     "ten days flat",
 ]
 # Written by the tracker next to each template (E onwards); A-D stay yours.
-STATS_HEADER = ["Sent", "Responded", "Ghosted", "Waiting", "Response rate"]
+STATS_HEADER = [
+    "Sent",
+    "Companies",
+    "Responded",
+    "Ghosted",
+    "Response rate",
+]  # Companies: unique ones
 TEMPLATE_EXAMPLE = [
     "Cold intro",
     "first",
@@ -87,6 +93,7 @@ OUTREACH_HEADER = [
     "Company",
     "Email",
     "LinkedIn",
+    "Status",
     "Sent by",
     "Link",
     "Receiver responded?",
@@ -94,6 +101,12 @@ OUTREACH_HEADER = [
     "First interacted",
     "Last interacted",
 ] + [f"Follow-up {i}" for i in range(1, OUTREACH_FOLLOWUPS + 1)]
+
+UNSENT = (
+    "DRAFT",
+    "SCHEDULED",
+    "FAILED",
+)  # Status of a row written for /outreach drafts not sent yet
 
 
 def template_kind(cell: str) -> str:
@@ -439,7 +452,7 @@ class SheetTabs:
                 rows.append([0, 0, 0, 0, ""] if r and r[0].strip() else [""] * 5)
                 continue
             rate = f"{round(100 * st['responded'] / st['sent'])}%" if st["sent"] else ""
-            rows.append([st["sent"], st["responded"], st["ghosted"], st["waiting"], rate])
+            rows.append([st["sent"], st["companies"], st["responded"], st["ghosted"], rate])
         self.api.values().update(
             spreadsheetId=self.sid,
             range=self._a1(self.templates_tab, f"E1:I{len(rows)}"),
@@ -510,3 +523,43 @@ class SheetTabs:
                 }
             }
         self.api.batchUpdate(spreadsheetId=self.sid, body={"requests": [req]}).execute()
+
+    def drop_unsent_outreach(self, address: str, linkedin: str | None = None) -> None:
+        """Delete the not-yet-sent rows (Status in UNSENT) for `address`, or, with no address, for
+        the `linkedin` profile. A row that turned into a sent one (Status SENT) is kept."""
+        ids = self._sheet_ids()
+        if self.outreach_tab not in ids:
+            return
+        rows = (
+            self.api.values()
+            .get(spreadsheetId=self.sid, range=self._a1(self.outreach_tab, "B:D"))
+            .execute()
+            .get("values", [])
+        )
+        cell = lambda r, j: r[j].strip().lower() if len(r) > j else ""
+        key = (linkedin or "").strip().lower()
+        hits = [
+            i
+            for i, r in enumerate(rows)
+            if i
+            and cell(r, 2).upper() in UNSENT
+            and (
+                cell(r, 0) == address if address else (not cell(r, 0) and key and key in cell(r, 1))
+            )
+        ]
+        sheet = ids[self.outreach_tab]
+        reqs = [  # bottom up, so the indexes stay right
+            {
+                "deleteDimension": {
+                    "range": {
+                        "sheetId": sheet,
+                        "dimension": "ROWS",
+                        "startIndex": i,
+                        "endIndex": i + 1,
+                    }
+                }
+            }
+            for i in reversed(hits)
+        ]
+        if reqs:
+            self.api.batchUpdate(spreadsheetId=self.sid, body={"requests": reqs}).execute()

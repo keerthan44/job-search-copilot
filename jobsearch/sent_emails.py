@@ -130,9 +130,24 @@ def match_template(llm, subject: str, body: str, tpls: list[dict]) -> dict | Non
     return {"template": name if name in names else None, "score": int(out.get("score") or 0)}
 
 
+def company_key(company: str | None, address: str | None) -> str:
+    """One company however many people there were emailed: its name, else the work email's
+    domain, else the address itself (a personal address with no company is its own)."""
+    return (company or "").strip().lower() or company_domain(address or "") or (address or "")
+
+
 def template_stats(conn) -> dict[str, dict]:
-    """Template name -> {sent, responded, ghosted, waiting} (the template_stats view)."""
-    return {r["template"]: dict(r) for r in conn.execute("SELECT * FROM template_stats")}
+    """Template name -> {sent, responded, ghosted, waiting, companies} (the template_stats view, plus
+    the unique companies emailed with it)."""
+    out = {r["template"]: dict(r) for r in conn.execute("SELECT * FROM template_stats")}
+    seen: dict[str, set] = {}
+    for r in conn.execute(
+        "SELECT COALESCE(template, '(no template)') t, company, address FROM sent_emails"
+    ):
+        seen.setdefault(r["t"], set()).add(company_key(r["company"], r["address"]))
+    for t, st in out.items():
+        st["companies"] = len(seen.get(t, ()))
+    return out
 
 
 def push_template_stats(svc) -> None:
@@ -189,8 +204,9 @@ def outreach_row(
 ) -> list[dict]:
     """One person's Cold Outreach row as CellData, from their logged emails (oldest first) and their
     sent LinkedIn message (an outreach_drafts row), either may be missing:
-    Company | Email | LinkedIn | Sent by | Link | Receiver responded? | Sequence | First interacted |
-    Last interacted | Follow-up 1 … n.
+    Company | Email | LinkedIn | Status | Sent by | Link | Receiver responded? | Sequence |
+    First interacted | Last interacted | Follow-up 1 … n. Status is SENT (draft_rows writes the
+    unsent ones).
 
     `sequence` is where their follow-ups stand (outreach.sequence_text); `company` (typed in the
     tab) wins over the logged one. LinkedIn replies aren't watched, so a LinkedIn-only row leaves
@@ -209,6 +225,7 @@ def outreach_row(
         text(company),
         text(recs[0]["address"] if recs else ""),
         linkedin_cell(linkedin, tz, date_format),
+        text("SENT"),
         text(sent_by),
         rich_links(Links([("Open thread", gmail_link(recs[-1]["message_id"], gmail_account))]))
         if recs
@@ -258,9 +275,142 @@ def _interaction(conn, rec: dict) -> int:
 
 def push_outreach(svc) -> int:
     """Rewrite the Cold Outreach row of every person with an email not yet in it (a failed write is
-    retried on the next log). Returns the number of rows written."""
+    retried on the next log), then the rows of /outreach drafts not sent yet. Returns the number of
+    rows written."""
     with _push_lock:
-        return _push_outreach(svc)
+        return _push_outreach(svc) + _push_unsent(svc)
+
+
+DRAFTS_STATE = "outreach_sheet_unsent"  # {key: [address, linkedin, cells hash]} as last written
+
+
+def unsent_rows(svc) -> dict[str, dict]:
+    """The Cold Outreach rows for /outreach drafts not sent yet, one per person (a lead founder's
+    email and LinkedIn drafts share one): {key: {address, linkedin, cells}}. Status is DRAFT,
+    SCHEDULED or FAILED; Sequence says when or what went wrong.
+    shortcut: a person who already has a sent row gets no draft row (the next sent one updates it);
+    show their pending draft on the sent row if that matters."""
+    from .outreach_send import clock, settings, zone
+
+    conn = svc.conn
+    drafts = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT * FROM outreach_drafts WHERE status IN ('draft', 'scheduled', 'sending', 'failed') "
+            "ORDER BY id"
+        )
+    ]
+    if not drafts:
+        return {}
+    emailed = {r[0] for r in conn.execute("SELECT DISTINCT address FROM sent_emails")}
+    sent = [dict(r) for r in conn.execute("SELECT * FROM outreach_drafts WHERE status = 'sent'")]
+    sent_li = {d["address"] for d in sent if d["channel"] == "linkedin"}
+    sent_people = {d["person_id"] for d in sent if d["person_id"]}
+    groups: dict[str, list[dict]] = {}
+    for d in drafts:
+        if d["address"] in (emailed if d["channel"] == "email" else sent_li):
+            continue
+        if d["person_id"] in sent_people:
+            continue
+        key = f"p{d['person_id']}" if d["person_id"] else f"{d['channel']}:{d['address']}"
+        groups.setdefault(key, []).append(d)
+    my_tz = ZoneInfo(svc.cfg.tz)
+    text = lambda v: {"userEnteredValue": {"stringValue": v or ""}}
+    out = {}
+    for key, ds in groups.items():
+        email = next((d["address"] for d in ds if d["channel"] == "email"), "")
+        li = next((d["address"] for d in ds if d["channel"] == "linkedin"), "")
+        notes = []
+        for d in ds:
+            what = "Email" if d["channel"] == "email" else "LinkedIn"
+            if d["status"] == "failed":
+                notes.append(f"{what} failed: {d['error'] or 'unknown'}")
+            elif d["status"] in ("scheduled", "sending") and d["send_at"]:
+                at = datetime.fromisoformat(d["send_at"])
+                there = at.astimezone(ZoneInfo(settings(svc, d["channel"])["tz"]))
+                mine = at.astimezone(my_tz)
+                notes.append(
+                    f"{what} {there:%a %d %b} {clock(there)} {zone(there)} ({clock(mine)} {zone(mine)})"
+                )
+            else:
+                notes.append(f"{what} draft" + ("" if d["enabled"] else " (switched off)"))
+        statuses = {d["status"] for d in ds}
+        status = (
+            "FAILED"
+            if "failed" in statuses
+            else "SCHEDULED"
+            if statuses & {"scheduled", "sending"}
+            else "DRAFT"
+        )
+        cells = [
+            text(next((d["company"] for d in ds if d["company"]), "")),
+            text(email),
+            rich_links(Links([(li, li)])) if li else {},
+            text(status),
+            text(""),
+            text(""),
+            text(""),
+            text("; ".join(notes)),
+        ] + [{}] * (2 + OUTREACH_FOLLOWUPS)
+        out[key] = {"address": email, "linkedin": li, "cells": cells}
+    return out
+
+
+def _unsent_state(rows: dict[str, dict]) -> dict[str, list]:
+    import hashlib
+    import json
+
+    return {
+        k: [
+            r["address"],
+            r["linkedin"],
+            hashlib.sha1(json.dumps(r["cells"], sort_keys=True).encode()).hexdigest(),
+        ]
+        for k, r in rows.items()
+    }
+
+
+def unsent_changed(svc) -> bool:
+    """Whether the draft rows differ from what was last written: no Sheets call when they don't."""
+    import json
+
+    with svc.lock:
+        now = _unsent_state(unsent_rows(svc))
+        was = json.loads(db.get_state(svc.conn, DRAFTS_STATE) or "{}")
+    return now != was
+
+
+def _push_unsent(svc) -> int:
+    """Write the draft rows that changed and delete the ones whose drafts were sent or deleted
+    (a sent one has already been turned into its SENT row by _push_outreach)."""
+    import json
+
+    with svc.lock:
+        rows = unsent_rows(svc)
+        was = json.loads(db.get_state(svc.conn, DRAFTS_STATE) or "{}")
+    now, done = _unsent_state(rows), 0
+    try:
+        for key in [k for k in was if k not in now]:
+            address, linkedin, _ = was[key]
+            svc.tabs.drop_unsent_outreach(address, linkedin)
+            del was[key]
+        for key, r in rows.items():
+            if was.get(key) == now[key]:
+                continue
+            old = was.get(key)
+            if old and (old[0], old[1]) != (
+                r["address"],
+                r["linkedin"],
+            ):  # the email or profile changed
+                svc.tabs.drop_unsent_outreach(old[0], old[1])
+            svc.tabs.put_outreach(r["address"], r["cells"], r["linkedin"] or None)
+            was[key] = now[key]
+            done += 1
+    except BaseException:  # SystemExit when Google isn't set up yet
+        log.exception("Cold Outreach draft rows: write failed; retried on the next check")
+    with svc.lock:
+        db.set_state(svc.conn, DRAFTS_STATE, json.dumps(was))
+    return done
 
 
 def linkedin_pairs(conn) -> tuple[dict[str, dict], list[dict]]:
@@ -307,6 +457,7 @@ def _push_outreach(svc) -> int:
             with svc.lock:
                 svc.conn.execute("UPDATE sent_emails SET in_sheet = 0")
                 svc.conn.execute("UPDATE outreach_drafts SET in_sheet = 0")
+                db.set_state(svc.conn, DRAFTS_STATE, "{}")  # the tab was cleared
     except BaseException:  # SystemExit when Google isn't set up yet
         log.exception("couldn't check the Cold Outreach header")
         return 0

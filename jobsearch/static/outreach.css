@@ -38,7 +38,27 @@ button[aria-disabled="true"] { opacity: .75; cursor: not-allowed; }
 .channel label, .switches label, .row-actions label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
 
 .channel .hint, .switches .hint { width: 100%; }
+.others { border: 0; padding: 0; margin: 0 0 16px; }
+.others legend { font-weight: 500; padding: 0; margin-bottom: 8px; }
+.others .other { margin: 0 0 12px; }
+.others .other > label:first-child { display: flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+.others .paste { display: block; margin: 4px 0 2px 28px; }
+.others .other input[type=email], .others .other input[type=url] { margin-left: 28px; width: min(420px, calc(100% - 28px)); }
+.others .hint { display: block; margin-bottom: 8px; }
+.copies { margin: 0 0 16px; }
+.copies h3 { font-size: 1rem; margin: 0 0 4px; }
+#copies-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; border-bottom: 1px solid currentColor; }
+#copies-tabs [role=tab] { min-height: 44px; padding: 8px 16px; border-bottom: 0; border-radius: 6px 6px 0 0; }
+#copies-tabs [role=tab][aria-selected=true] { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+#copies-panel { padding-top: 12px; }
+#copies-panel label { display: block; margin-bottom: 4px; }
+#copy-reset { margin-top: 8px; }
 .over { font-weight: 600; }
 
 /* the hidden attribute wins over .field display rules: hidden fields are gone for everyone */
 [hidden] { display: none !important; }
+
+#subject-field .pick-label { display: block; margin-top: 12px; font-weight: 400; }
+.others .contacts { margin: 2px 0 0 28px; font-size: 14px; overflow-wrap: anywhere; }
+.open-link { margin: 4px 0 0; }
+.open-link:empty { display: none; }

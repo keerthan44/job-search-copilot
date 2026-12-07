@@ -355,12 +355,17 @@ def test_linkedin_goes_to_the_extension_only_while_both_switches_are_on(ssvc):
         [c.get("userEnteredValue", {}).get("stringValue") for c in r]
         for r in ssvc.fake_sheets.cells["Cold Outreach"]
     ]
-    assert len(rows) == 2  # Bo (email) and Ana (LinkedIn only): one row each, no extra rows
-    ana = next(r for r in rows if r[0] == "Sesame")
+    # Bo (email), Ana (LinkedIn only) and the held LinkedIn draft to Bo, not sent yet: no extra rows
+    assert [r[3] for r in rows] == ["SENT", "SENT", "DRAFT"]
+    assert (
+        rows[2][2] == "https://www.linkedin.com/in/bo/"
+        and rows[2][7] == "LinkedIn draft (switched off)"
+    )
+    ana = next(r for r in rows if r[0] == "Sesame" and r[3] == "SENT")
     assert ana[1] == "" and ana[2].startswith(
         "https://www.linkedin.com/in/ana-lopez/ (connection note, "
     )
-    assert ana[5] == ""  # LinkedIn replies aren't watched: not "No"
+    assert ana[3] == "SENT" and ana[6] == ""  # LinkedIn replies aren't watched: not "No"
     assert not ssvc.conn.execute(  # not a logged email: no follow-ups, no reply checks
         "SELECT COUNT(*) FROM sent_emails WHERE address LIKE '%linkedin%'"
     ).fetchone()[0]
@@ -404,7 +409,7 @@ def test_one_person_on_both_channels_is_one_row_with_the_linkedin_column(ssvc, l
     (row,) = _sheet(ssvc)
     assert row[0] == "Sesame" and row[1] == "ana.lopez@gmail.com"
     assert row[2].startswith("https://www.linkedin.com/in/ana-lopez/ (InMail, ")
-    assert row[5] == "No"  # the email's reply status
+    assert row[3] == "SENT" and row[6] == "No"  # the email's reply status
 
 
 def test_linkedin_failures_and_unanswered_sends(ssvc, monkeypatch):
@@ -697,8 +702,10 @@ def test_outreach_page_in_a_browser(served_outreach):
         # Back on the leads page: the lead shows its draft and the link says Edit draft.
         page.goto(base + "/leads")
         page.wait_for_selector("#leads > li")
-        assert "Draft saved, not sent yet." in page.locator(".draft-note").inner_text()
-        assert page.get_by_role("link", name="Edit draft to Ana Lopez at Sesame").count() == 1
+        assert (
+            page.locator(".head-tags .badge.scheduled").inner_text() == "Draft saved, not scheduled"
+        )
+        assert page.get_by_role("link", name="Edit email draft to Ana Lopez at Sesame").count() == 1
 
         # The same founder on LinkedIn too, with a different, shorter text: a second draft.
         svc.conn.execute(
@@ -824,3 +831,215 @@ def test_the_send_loop_survives_a_failure_and_runs_on_its_own(monkeypatch):
     import inspect
 
     assert "outreach_send" not in inspect.getsource(cli._background)  # not in the email sync loop
+
+
+def test_drafts_show_in_the_cold_outreach_tab_as_draft_then_scheduled_then_sent(ssvc):
+    from jobsearch.sent_emails import push_outreach, unsent_changed
+
+    lid, pid = a_lead(ssvc.conn)
+    e = draft(ssvc, lead_id=lid, person_id=pid)
+    li_draft(ssvc, body="Hi Ana.", lead_id=lid, person_id=pid)  # same founder: same row
+    gone = draft(ssvc, address="bo@other.dev", company="Other", name="Bo")
+    assert unsent_changed(ssvc)
+    push_outreach(ssvc)
+    assert not unsent_changed(ssvc)  # nothing new: the send loop makes no Sheets call
+    rows = _sheet(ssvc)
+    assert [(r[0], r[1], r[2], r[3]) for r in rows] == [
+        ("Sesame", "ana.lopez@gmail.com", "https://www.linkedin.com/in/ana-lopez/", "DRAFT"),
+        ("Other", "bo@other.dev", None, "DRAFT"),
+    ]
+    assert rows[0][7] == "Email draft; LinkedIn draft"
+
+    osend.delete_draft(ssvc, gone["id"])
+    now = et(2026, 11, 23, 7).astimezone(UTC)
+    osend.schedule_all(ssvc, now, rng=random.Random(3))
+    push_outreach(ssvc)
+    (row,) = _sheet(ssvc)  # Bo's row went with his draft
+    assert row[3] == "SCHEDULED"
+    assert re.fullmatch(
+        r"Email Mon 23 Nov \d+:\d\d am ET \(.+ IST\); LinkedIn Mon 23 Nov \d+:\d\d am ET \(.+ IST\)",
+        row[7],
+    )
+
+    osend.send_one(ssvc, osend._rows(ssvc.conn, "id = ?", (e["id"],))[0])
+    push_outreach(ssvc)
+    (row,) = _sheet(ssvc)  # the same row, now the sent one
+    assert row[1] == "ana.lopez@gmail.com" and row[3] == "SENT" and row[6] == "No"
+
+
+def test_a_draft_row_leaves_no_stale_row_when_linkedin_goes_first(ssvc):
+    from jobsearch.sent_emails import push_outreach
+
+    lid, pid = a_lead(ssvc.conn)
+    e = draft(ssvc, lead_id=lid, person_id=pid)
+    li = li_draft(ssvc, body="Hi Ana.", lead_id=lid, person_id=pid)
+    push_outreach(ssvc)
+    assert [r[3] for r in _sheet(ssvc)] == ["DRAFT"]
+    _send_li(ssvc, li)
+    assert [(r[1], r[3]) for r in _sheet(ssvc)] == [("", "SENT")]  # the draft row went
+    osend.send_one(ssvc, osend._rows(ssvc.conn, "id = ?", (e["id"],))[0])
+    (row,) = _sheet(ssvc)
+    assert row[1] == "ana.lopez@gmail.com" and row[3] == "SENT"
+
+
+def test_picking_a_lead_writes_one_draft_to_each_person_there(served_outreach):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, svc = served_outreach
+    lid, pid = a_lead(svc.conn)
+    raj = svc.conn.execute(
+        "INSERT INTO lead_people(lead_id, name, title, linkedin) "
+        "VALUES(?, 'Raj Patel', 'CTO', 'https://www.linkedin.com/in/raj-patel')",
+        (lid,),
+    ).lastrowid
+    svc.conn.execute(
+        "INSERT INTO lead_people(lead_id, name, title) VALUES(?, 'Kim Lee', 'COO')", (lid,)
+    )
+    for person, address in ((pid, "ana@sesame.com"), (raj, "raj@sesame.com")):
+        svc.conn.execute(
+            "INSERT INTO lead_contacts(lead_id, person_id, kind, value, label, source, found_at) "
+            "VALUES(?, ?, 'email', ?, 'founder', 'site', ?)",
+            (lid, person, address, now_utc()),
+        )
+    with playwright.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+        except Exception as e:
+            pytest.skip(f"Chrome not available: {e}")
+        page = browser.new_page()
+        page.goto(f"{base}/outreach?lead={lid}&person={pid}")
+        page.wait_for_selector("#others:not([hidden])")
+        group = page.get_by_role("group", name="Send this to the other people at Sesame too")
+        raj_box = group.get_by_role("checkbox", name="Raj Patel (CTO)", exact=True)
+        raj_row = group.locator(".other", has_text="Raj Patel")
+        assert "Email: raj@sesame.com" in raj_row.inner_text()  # the real address, not "known"
+        profile = raj_row.get_by_role("link", name="linkedin.com/in/raj-patel (opens in a new tab)")
+        assert profile.get_attribute("href") == "https://www.linkedin.com/in/raj-patel/"
+        assert profile.get_attribute("target") == "_blank"
+        kim_box = group.get_by_role("checkbox", name="Kim Lee (COO)")
+        assert raj_box.is_checked() and kim_box.is_disabled()
+        assert "own copy" in page.locator("#others-hint").inner_text()
+        # Kim's email found by hand: pasted right next to her name, and she's ticked.
+        group.get_by_label("Paste Kim's email here:").fill("kim@sesame.com")
+        assert kim_box.is_enabled() and kim_box.is_checked()
+        assert "null" not in group.inner_text()
+        page.fill("#body", "Hi Ana,\n\nShort note for Sesame.\n\nTest")
+        # Everyone's copy, one tab each: Raj's follows the text above with his name.
+        tabs = page.get_by_role("tablist", name="Everyone's copy")
+        assert [t.inner_text() for t in tabs.get_by_role("tab").all()] == ["Raj", "Kim"]
+        assert page.get_by_label("Raj Patel's copy").input_value().startswith("Hi Raj,")
+        tabs.get_by_role("tab", name="Raj").focus()
+        page.keyboard.press("ArrowRight")  # arrow keys move between names
+        assert page.evaluate("document.activeElement.textContent") == "Kim"
+        kim_copy = page.get_by_label("Kim Lee's copy")
+        assert kim_copy.input_value().startswith("Hi Kim,")
+        kim_copy.fill("Hi Kim,\n\nA different note just for you.\n\nTest")
+        assert (
+            tabs.get_by_role("tab", name="Kim (changed)").get_attribute("aria-selected") == "true"
+        )
+        page.get_by_role("button", name="Save draft").click()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.includes('Also saved 2 more')"
+        )
+        assert "kim@sesame.com" in page.locator("#status").inner_text()
+
+        # The leads page: each founder's own drafts, email and LinkedIn apart.
+        page.goto(base + "/leads")
+        ana_edit = page.get_by_role("link", name="Edit email draft to Ana Lopez at Sesame")
+        assert ana_edit.is_visible()
+        assert page.get_by_role("link", name="Edit email draft to Raj Patel at Sesame").is_visible()
+        # one tag under the remote badge for the company: 3 people waiting
+        assert page.locator(".head-tags .badge.scheduled").inner_text() == (
+            "Draft saved, not scheduled · 3 people"
+        )
+        # Kim's LinkedIn found by hand: her own LinkedIn draft, not Ana's or Raj's.
+        page.get_by_role("link", name="Message on LinkedIn to Kim Lee at Sesame").click()
+        page.wait_for_function(
+            "document.activeElement && document.activeElement.id === 'compose-heading'"
+        )
+        assert page.locator("#compose-heading").inner_text() == "New draft to Kim Lee at Sesame"
+        page.fill("#linkedin", "linkedin.com/in/kim-lee")
+        opener = page.get_by_role("link", name="Open this profile (opens in a new tab)")
+        assert opener.get_attribute("href") == "https://www.linkedin.com/in/kim-lee/"
+        # Raj's LinkedIn is known, so he's ticked too; untick him: only Kim this time
+        page.get_by_role("checkbox", name="Raj Patel (CTO)", exact=True).uncheck()
+        assert page.locator("#others-list input:checked").count() == 0
+        page.fill("#body", "Hi Kim, short note.")
+        page.get_by_role("button", name="Save draft").click()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('Saved the LinkedIn message')"
+        )
+        page.goto(base + "/leads")
+        assert page.get_by_role(
+            "link", name="Edit LinkedIn draft to Kim Lee at Sesame"
+        ).is_visible()
+        assert page.get_by_role("link", name="Edit email draft to Kim Lee at Sesame").is_visible()
+        # Send all: the tag shows when the first one goes out, US and India time.
+        osend.schedule_all(svc)
+        page.goto(base + "/leads")
+        tag = page.locator(".head-tags .badge.scheduled").inner_text()
+        assert re.fullmatch(
+            r"Scheduled: \w{3} \d+ \w{3}, \d+:\d\d [ap]m ET \(\d+:\d\d [ap]m IST\) · 3 people", tag
+        ), tag
+        browser.close()
+    kim = svc.conn.execute("SELECT linkedin FROM lead_people WHERE name = 'Kim Lee'").fetchone()[0]
+    assert kim == "https://www.linkedin.com/in/kim-lee/"  # kept on her for next time
+    drafts = {d["address"]: d for d in osend._rows(svc.conn) if d["channel"] == "email"}
+    assert set(drafts) == {"ana@sesame.com", "raj@sesame.com", "kim@sesame.com"}
+    assert drafts["kim@sesame.com"]["body"] == "Hi Kim,\n\nA different note just for you.\n\nTest"
+    assert drafts["raj@sesame.com"]["body"] == "Hi Raj,\n\nShort note for Sesame.\n\nTest"
+    known = svc.conn.execute(  # her pasted email is kept for next time
+        "SELECT p.name FROM lead_contacts c JOIN lead_people p ON p.id = c.person_id "
+        "WHERE c.value = 'kim@sesame.com'"
+    ).fetchone()
+    assert known and known[0] == "Kim Lee"
+    assert drafts["raj@sesame.com"]["body"] == "Hi Raj,\n\nShort note for Sesame.\n\nTest"
+    assert (
+        drafts["raj@sesame.com"]["person_id"] == raj and drafts["raj@sesame.com"]["lead_id"] == lid
+    )
+
+
+def test_a_draft_written_by_hand_belongs_to_the_founder_with_that_address(ssvc):
+    lid, pid = a_lead(ssvc.conn)
+    ssvc.conn.execute(
+        "UPDATE lead_people SET linkedin = 'https://www.linkedin.com/in/ana-lopez' WHERE id = ?",
+        (pid,),
+    )
+    draft(ssvc, address="ana@sesame.com", lead_id=lid, person_id=pid)  # stores her address
+    by_hand = draft(ssvc, address="ana@sesame.com", lead_id=lid)
+    li = li_draft(ssvc, url="linkedin.com/in/ana-lopez/", body="Hi Ana.", lead_id=lid)
+    mine = {d["id"]: d["person_id"] for d in osend.person_drafts(ssvc.conn)[lid]}
+    assert mine[by_hand["id"]] == pid and mine[li["id"]] == pid
+
+
+def test_the_subject_line_can_be_typed_or_picked(served_outreach):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base, svc = served_outreach
+    with playwright.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+        except Exception as e:
+            pytest.skip(f"Chrome not available: {e}")
+        page = browser.new_page()
+        page.goto(base + "/outreach")
+        page.wait_for_function("document.getElementById('subject-pick').options.length > 1")
+        subject = page.get_by_label("Subject line", exact=True)
+        picks = page.get_by_label("Or pick one from your Subjects tab")
+        assert subject.input_value() == picks.input_value()  # starts on the suggested one
+        second = picks.locator("option").nth(1).get_attribute("value")
+        picks.select_option(second)
+        assert subject.input_value() == second  # picking fills the box
+        page.fill("#to", "bo@other.dev")
+        page.fill("#first_name", "Bo")
+        page.fill("#company", "Other")
+        subject.fill("Looks like we're thinking alike :)")  # and you can type your own
+        page.focus("#body")
+        page.fill("#body", "Hi Bo, short note.")
+        page.get_by_role("button", name="Save draft").click()
+        page.wait_for_function(
+            "document.getElementById('status').textContent.startsWith('Saved the email')"
+        )
+        (d,) = osend._rows(svc.conn)
+        assert d["subject"] == "Looks like we're thinking alike :)" and d["subject_pick"] is None
+        page.get_by_role("button", name="Edit draft to Bo, bo@other.dev").click()
+        assert subject.input_value() == "Looks like we're thinking alike :)"  # kept when editing
+        browser.close()
